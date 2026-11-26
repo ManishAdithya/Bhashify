@@ -1,5 +1,5 @@
 """
-Terminal version of AIRomanizer — the simplest possible way to see streaming.
+Terminal version of Bhashify — the simplest possible way to see streaming.
 
     python cli.py                      # interactive chat, translate mode
     python cli.py --mode support       # act as a support agent
@@ -11,15 +11,14 @@ import asyncio
 import sys
 
 from app import config
-from app.detect import detect_language
+from app.detect import safe_detect
 from app.llm import LLMError, stream_chat
 from app.prompts import MODES, build_messages
 
 
 async def answer(text: str, mode: str, model: str, history: list[dict]) -> str:
-    det = detect_language(text)
-    print(f"\033[2m[{det.language}, {det.confidence:.0%} · {model}]\033[0m")
-    messages = build_messages(mode, text, det.language, history)
+    detection = asyncio.create_task(safe_detect(text))  # runs while the answer streams
+    messages = build_messages(mode, text, history)
     full = ""
     try:
         async for piece in stream_chat(messages, model):
@@ -27,12 +26,13 @@ async def answer(text: str, mode: str, model: str, history: list[dict]) -> str:
             full += piece
     except LLMError as exc:
         print(f"\n\033[31mError: {exc}\033[0m")
-    print("\n")
+    det = await detection
+    print(f"\n\033[2m[{det.get('label')} · {model}]\033[0m\n")
     return full
 
 
 async def main() -> None:
-    p = argparse.ArgumentParser(description="AIRomanizer CLI")
+    p = argparse.ArgumentParser(description="Bhashify CLI")
     p.add_argument("text", nargs="*", help="text to process (omit for interactive mode)")
     p.add_argument("--mode", choices=list(MODES), default="translate")
     p.add_argument("--model", default=config.DEFAULT_MODEL)
@@ -45,7 +45,7 @@ async def main() -> None:
         await answer(" ".join(args.text), args.mode, args.model, [])
         return
 
-    print(f"AIRomanizer · mode={args.mode} · Ctrl+C or 'exit' to quit\n")
+    print(f"Bhashify · mode={args.mode} · Ctrl+C or 'exit' to quit\n")
     history: list[dict] = []
     while True:
         try:

@@ -1,4 +1,4 @@
-// AIRomanizer front-end. Plain JavaScript, no framework, so every line is readable.
+// Bhashify front-end. Plain JavaScript, no framework, so every line is readable.
 //
 // The interesting part is `sendMessage()`: it POSTs to /api/translate/stream and reads
 // the response body as a STREAM, parsing Server-Sent Events as they arrive.
@@ -8,13 +8,13 @@ const $ = (id) => document.getElementById(id);
 const state = { history: [], busy: false, lastUserText: null, modes: [] };
 
 const EXAMPLES = [
-  { text: "nenu ninna order chesanu kani inka delivery raledu", lang: "Telugu" },
-  { text: "meeru ekkada unnaru andi, nenu station daggara wait chestunna", lang: "Telugu" },
-  { text: "bhai mera refund abhi tak nahi aaya, 10 din ho gaye", lang: "Hindi" },
-  { text: "enna da ivlo late, romba neram wait panniten", lang: "Tamil" },
-  { text: "nange swalpa help beku, account login aagilla", lang: "Kannada" },
-  { text: "python nerchukovali ante ekkada start cheyali", lang: "Telugu" },
-  { text: "ami kal office jabo na, shorir ta bhalo nei", lang: "Bengali" },
+  { text: "nenu ninna order chesanu kani inka delivery raledu", tag: "complaint" },
+  { text: "em chestunnav bey, poddunnunchi phone ethatledu", tag: "Telangana" },
+  { text: "meeru ekkada unnaru andi, nenu station daggara wait chestunna", tag: "polite" },
+  { text: "repu exam undhi mama inka em chadavaledhu", tag: "slang" },
+  { text: "na payment cut ayindi kani order confirm kaledu", tag: "support" },
+  { text: "python nerchukovali ante ekkada start cheyali", tag: "question" },
+  { text: "naku aa movie asalu nachaledhu, chala boring ga undhi", tag: "opinion" },
 ];
 
 // ---------------------------------------------------------------- tiny markdown renderer
@@ -115,8 +115,11 @@ async function sendMessage(text) {
 
     for await (const { event, data } of readSSE(res)) {
       if (event === "meta") {
-        const d = data.detection;
-        $("s-lang").textContent = `${d.language} (${Math.round(d.confidence * 100)}%)`;
+        $("s-lang").textContent = "detecting…";
+      } else if (event === "detect") {
+        // Arrives from a parallel LLM call, somewhere between the tokens.
+        $("s-lang").textContent = data.label || "unknown";
+        $("s-lang").title = data.error || "";
       } else if (event === "token") {
         full += data.text;
         body.innerHTML = renderMarkdown(full);   // re-render as text grows
@@ -175,7 +178,7 @@ async function analyzeLast() {
     const ents = (a.entities || []).map((e) => `<span class="tag">${escapeHtml(e.type)}: ${escapeHtml(String(e.value))}</span>`).join("") || "–";
     const row = (k, v) => `<div class="k">${k}</div><div>${v}</div>`;
     out.innerHTML = `<div class="kv">
-      ${row("Language", escapeHtml(`${a.language ?? "?"}${a.is_code_mixed ? " + English" : ""}`))}
+      ${row("Language", escapeHtml(a.is_telugu === false ? "Not Telugu" : `Telugu${a.is_code_mixed ? " + English" : ""}${a.dialect && !["neutral", "unknown"].includes(a.dialect) ? " · " + a.dialect : ""}`))}
       ${row("English", escapeHtml(a.english_translation ?? ""))}
       ${row("Intent", `<span class="tag">${escapeHtml(a.intent ?? "?")}</span>`)}
       ${row("Sentiment", `<span class="tag">${escapeHtml(a.sentiment ?? "?")}</span>`)}
@@ -186,22 +189,6 @@ async function analyzeLast() {
   } catch (e) {
     out.innerHTML = `<p class="hint" style="color:var(--error)">Error: ${escapeHtml(e.message)}</p>`;
   }
-}
-
-// ---------------------------------------------------------------- live detection while typing
-let detectTimer;
-function liveDetect() {
-  clearTimeout(detectTimer);
-  const text = $("input").value.trim();
-  if (!text) { $("live-detect").textContent = ""; return; }
-  detectTimer = setTimeout(async () => {   // "debounce": wait until the user pauses typing
-    try {
-      const res = await fetch("/api/detect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
-      const d = await res.json();
-      $("live-detect").textContent = d.language && d.language !== "Unknown"
-        ? `Looks like: ${d.language} · ${Math.round(d.english_ratio * 100)}% English words` : "";
-    } catch { /* ignore */ }
-  }, 300);
 }
 
 // ---------------------------------------------------------------- init
@@ -221,16 +208,15 @@ async function init() {
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "chip";
-    chip.innerHTML = `${escapeHtml(ex.text.length > 38 ? ex.text.slice(0, 36) + "…" : ex.text)}<small>${ex.lang}</small>`;
+    chip.innerHTML = `${escapeHtml(ex.text.length > 38 ? ex.text.slice(0, 36) + "…" : ex.text)}<small>${ex.tag}</small>`;
     chip.title = ex.text;
     chip.onclick = () => sendMessage(ex.text);
     $("examples").appendChild(chip);
   }
 
   $("mode").onchange = () => { $("mode-desc").textContent = state.modes.find((m) => m.id === $("mode").value)?.description ?? ""; };
-  $("form").onsubmit = (e) => { e.preventDefault(); const t = $("input").value; $("input").value = ""; $("live-detect").textContent = ""; sendMessage(t); };
+  $("form").onsubmit = (e) => { e.preventDefault(); const t = $("input").value; $("input").value = ""; sendMessage(t); };
   $("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); } });
-  $("input").addEventListener("input", liveDetect);
   $("analyze").onclick = analyzeLast;
   $("clear").onclick = () => {
     state.history = []; state.lastUserText = null; $("analyze").disabled = true; $("analysis").innerHTML = "";

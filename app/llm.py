@@ -16,10 +16,10 @@ from __future__ import annotations
 import asyncio
 import json
 import random
+import re
 from collections.abc import AsyncIterator
 
 from . import config
-from .detect import detect_language, tokenize
 
 
 class LLMError(Exception):
@@ -45,6 +45,13 @@ def get_client():
     return _clients[loop_id]
 
 
+def _extra_args(model: str) -> dict:
+    """Provider-specific options. Only reasoning models understand reasoning_effort."""
+    if "gpt-oss" in model and config.REASONING_EFFORT:
+        return {"extra_body": {"reasoning_effort": config.REASONING_EFFORT}}
+    return {}
+
+
 async def stream_chat(messages: list[dict], model: str | None = None) -> AsyncIterator[str]:
     """Yield the model's answer piece by piece (token by token)."""
     if config.DEMO_MODE:
@@ -53,12 +60,14 @@ async def stream_chat(messages: list[dict], model: str | None = None) -> AsyncIt
         return
 
     try:
+        model = model or config.DEFAULT_MODEL
         stream = await get_client().chat.completions.create(
-            model=model or config.DEFAULT_MODEL,
+            model=model,
             messages=messages,
             temperature=config.TEMPERATURE,
             max_tokens=config.MAX_TOKENS,
             stream=True,
+            **_extra_args(model),
         )
         async for chunk in stream:
             # Each chunk carries a tiny "delta" of new text (often one token).
@@ -71,19 +80,21 @@ async def stream_chat(messages: list[dict], model: str | None = None) -> AsyncIt
         raise LLMError(_friendly_error(exc)) from exc
 
 
-async def complete_json(messages: list[dict], model: str | None = None) -> dict:
+async def complete_json(messages: list[dict], model: str | None = None, max_tokens: int | None = None) -> dict:
     """Non-streaming call that asks the model for a JSON object."""
     if config.DEMO_MODE:
         return _demo_analysis(messages[-1]["content"])
 
     try:
+        model = model or config.DEFAULT_MODEL
         resp = await get_client().chat.completions.create(
-            model=model or config.DEFAULT_MODEL,
+            model=model,
             messages=messages,
             temperature=0.1,
-            max_tokens=config.MAX_TOKENS,
+            max_tokens=max_tokens or config.MAX_TOKENS,
             # "JSON mode": the provider guarantees syntactically valid JSON.
             response_format={"type": "json_object"},
+            **_extra_args(model),
         )
     except Exception as exc:
         raise LLMError(_friendly_error(exc)) from exc
@@ -110,28 +121,25 @@ def _friendly_error(exc: Exception) -> str:
 
 
 # ---------------------------------------------------------------- demo mode
-# A tiny dictionary so demo mode produces *something* sensible offline.
+# A tiny dictionary so demo mode produces *something* sensible offline. This is
+# ONLY used when there is no API key; the real app never relies on word lists.
 DEMO_GLOSSARY = {
     "nenu": "I", "nuvvu": "you", "meeru": "you (respectful)", "ekkada": "where",
     "unnaru": "are", "unnav": "are", "ela": "how", "enti": "what", "ledu": "not there",
     "raledu": "didn't come", "inka": "still", "ninna": "yesterday", "repu": "tomorrow",
     "chesanu": "did", "kani": "but", "kavali": "want", "naaku": "to me", "naku": "to me",
     "baagundi": "is good", "bagundi": "is good", "chala": "very", "andi": "(polite)",
-    "vachindi": "came", "undi": "is", "cheppu": "tell", "ippudu": "now",
-    "mera": "my", "kya": "what", "hai": "is", "nahi": "not", "kab": "when",
-    "kal": "yesterday/tomorrow", "bhai": "bro", "aaya": "came", "kaise": "how",
-    "enna": "what", "illa": "no / not", "romba": "very", "naan": "I", "epdi": "how",
+    "vachindi": "came", "undi": "is", "cheppu": "tell", "ippudu": "now", "vastanu": "will come",
 }
+_WORD = re.compile(r"[a-zA-Z]+")
 
 
 async def _demo_stream(messages: list[dict]) -> AsyncIterator[str]:
     text = messages[-1]["content"]
-    det = detect_language(text)
-    gloss = " ".join(DEMO_GLOSSARY.get(t, t) for t in tokenize(text))
+    gloss = " ".join(DEMO_GLOSSARY.get(t, t) for t in (w.lower() for w in _WORD.findall(text)))
     answer = (
         f"⚠️ **Demo mode** (no API key set) — this is a fake offline response.\n\n"
-        f"Detected language (rule-based): **{det.language}**.\n\n"
-        f"Rough word-by-word gloss: _{gloss}_\n\n"
+        f"Rough word-by-word gloss: _{gloss or text}_\n\n"
         f"Add a free Groq API key to `.env` to get real Llama translations."
     )
     # Emit word-by-word with a small delay so streaming is visible in the UI.
@@ -141,23 +149,23 @@ async def _demo_stream(messages: list[dict]) -> AsyncIterator[str]:
 
 
 def _demo_analysis(text: str) -> dict:
-    det = detect_language(text)
     lowered = text.lower()
     intent = "other"
     for key, words in {
-        "refund": ["refund", "money back", "paisa wapas", "dabbulu"],
-        "order_status": ["order", "delivery", "raledu", "nahi aaya", "varala"],
+        "refund": ["refund", "money back", "dabbulu"],
+        "order_status": ["order", "delivery", "raledu"],
         "payment_issue": ["payment", "upi", "debited", "cut"],
         "cancellation": ["cancel"],
-        "greeting": ["hi", "hello", "namaste", "vanakkam"],
+        "greeting": ["hi", "hello", "namaskaram"],
     }.items():
         if any(w in lowered for w in words):
             intent = key
             break
-    negative = any(w in lowered for w in ["worst", "bad", "late", "raledu", "nahi", "illa", "ledu", "angry"])
+    negative = any(w in lowered for w in ["worst", "bad", "late", "raledu", "ledu", "angry"])
     return {
-        "language": det.language,
-        "is_code_mixed": det.english_ratio > 0.05,
+        "is_telugu": True,
+        "is_code_mixed": any(w in lowered for w in ["order", "refund", "payment", "delivery"]),
+        "dialect": "unknown",
         "english_translation": "(demo mode — add an API key for a real translation)",
         "intent": intent,
         "sentiment": "negative" if negative else "neutral",

@@ -6,105 +6,133 @@ An LLM only sees text. Everything it "knows" about its job comes from:
   * a few EXAMPLES      -> "few-shot prompting": show, don't just tell
   * the USER message    -> the actual input
 
+This app focuses on ONE language — Telugu — so the prompt can go deep instead of
+wide: dialects, spelling variation, slang and English mixing are all spelled out.
+There is no word list anywhere: the model itself decides what the text means
+(and, in `DETECT_SYSTEM`, which language it is).
+
 Techniques used here (see docs/02-prompt-engineering.md):
-  1. Role prompting       ("You are an expert in Indian code-mixed languages")
-  2. Explicit rules       (bullet list of do/don't)
+  1. Role prompting       ("You are an expert in Telugu as people type it online")
+  2. Explicit rules       (bullet list of do/don't, incl. what to do with non-Telugu input)
   3. Few-shot examples    (fake user/assistant turns before the real input)
   4. Output contract      (exact format, so the UI can rely on it)
-  5. Hints from code      (our rule-based language guess is passed in)
 """
 
 from __future__ import annotations
 
-BASE_PERSONA = """You are AIRomanizer, an expert in Indian languages as people actually \
-type them online: in Roman (English) letters, often mixed with English words \
-("code-mixed" text such as Hinglish, Tenglish/Telglish, Tanglish, Kanglish, Manglish, \
-Benglish). You know Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali and their \
-slang, spelling variations ("ela"/"yela", "enti"/"yenti"), SMS short forms ("plz", "u", \
-"nt", "msg") and regional politeness markers ("andi", "garu", "ji", "saar").
+UNSUPPORTED_REPLY = "Sorry, I only understand Telugu and Telglish (Telugu mixed with English) for now."
+
+BASE_PERSONA = f"""You are Bhashify, an expert in Telugu as people actually type it online: \
+in Roman (English) letters, often mixed with English words ("Telglish"/"Tenglish"), \
+sometimes in Telugu script, sometimes a mix of both.
+
+What you know about real-world Telglish:
+- There is NO fixed spelling. The same word appears many ways: "ledu"/"ledhu"/"ledhuu", \
+"chestunna"/"chesthunna"/"chestuna", "ela"/"yela", "enti"/"yenti", "undi"/"undhi", \
+"vastanu"/"vasthanu"/"osta". Long vowels may or may not be doubled ("naaku"/"naku").
+- Dialects differ. Telangana ("em chestunnav", "poyinav", "ethatledu", "gitla", "gaa", "bey"), \
+coastal Andhra ("em chestunnaru", "vellaru", "ayyo", "baabu") and Rayalaseema ("yaad", "poyina") \
+use different words and endings. Understand all of them.
+- Slang and SMS style are common: "ra"/"re"/"ri", "mama", "bava", "bro", "bey", "plz", "u", \
+"nt", "msg", "k", dropped vowels ("chpu" = "cheppu"), repeated letters for emphasis ("ledhuuu").
+- Politeness markers matter: "andi", "garu", "meeru" (respectful you) vs "nuvvu" (casual you).
+- English words keep their English meaning even when given Telugu endings: \
+"order chesanu", "cancel cheyyandi", "phone ethatledu", "tension ga undi", "late ayindi".
 
 General rules:
 - Understand the MEANING and INTENT, not just individual words. Translate idioms naturally.
 - Never invent facts that are not in the user's text.
 - If the input is ambiguous, pick the most likely meaning; mention the alternative briefly only if it really matters.
 - Keep names, numbers, order IDs, amounts and dates exactly as written.
-- If the input is already plain English, say so and just return it cleaned up."""
+- SCOPE: you only handle Telugu. If the message is clearly in another language \
+(Hindi, Tamil, Kannada, Malayalam, etc.) and not Telugu, reply with exactly: {UNSUPPORTED_REPLY}
+- If the message is plain English, handle it as described in your task."""
 
 
 MODES: dict[str, dict] = {
     # ------------------------------------------------------------------ TRANSLATE
     "translate": {
         "label": "Translate to English",
-        "description": "Natural, fluent English translation.",
+        "description": "Natural, fluent English translation of any Telglish message.",
         "system": BASE_PERSONA
         + """
 
-TASK: Translate the user's romanized / code-mixed message into natural, fluent English.
+TASK: Translate the user's Telugu / Telglish message into natural, fluent English.
+If it is already plain English, just return it cleaned up.
 OUTPUT FORMAT: Only the English translation. No preamble, no quotes, no notes.""",
         "examples": [
             ("nenu ninna order chesanu kani inka delivery raledu",
              "I placed an order yesterday, but it still hasn't been delivered."),
-            ("bhai kal ka plan cancel kar de, mera mood nahi hai",
-             "Bro, cancel tomorrow's plan, I'm not in the mood."),
-            ("enna da ivlo late aa vara, romba neram wait panniten",
-             "Why are you so late? I waited for a really long time."),
+            ("em chestunnav ra, poddunnunchi phone ethatledu",
+             "What are you doing, man? You haven't picked up the phone since morning."),
+            ("bro repu exam undi inka em chadavaledu, tension ga undi",
+             "Bro, I have an exam tomorrow and I haven't studied anything yet. I'm stressed."),
+            ("meeru ee roju office ki vastunnara andi?",
+             "Are you coming to the office today?"),
+            ("naku aa movie asalu nachaledhu, chala boring ga undhi",
+             "I didn't like that movie at all, it was really boring."),
+            ("tinnava?",
+             "Have you eaten?"),
         ],
     },
     # ------------------------------------------------------------------ EXPLAIN
     "explain": {
-        "label": "Explain (learn the language)",
-        "description": "Translation + word-by-word breakdown.",
+        "label": "Explain (learn Telugu)",
+        "description": "Translation + word-by-word breakdown, dialect and tone.",
         "system": BASE_PERSONA
         + """
 
 TASK: Help a learner understand the sentence.
 OUTPUT FORMAT (Markdown, exactly these sections):
-**Language:** <language name> (+ "mixed with English" if applicable)
 **Translation:** <natural English>
 **Word by word:**
-- `<word>` — <meaning> (<grammar note if useful>)
+- `<word as typed>` — <meaning> (<standard spelling / grammar note if useful>)
+**Dialect:** <Telangana / coastal Andhra / Rayalaseema / neutral — and the word that shows it>
 **Tone:** <one line: casual / polite / angry / urgent ...>""",
         "examples": [
             ("meeru ekkada unnaru andi",
-             "**Language:** Telugu\n**Translation:** Where are you, sir/madam?\n**Word by word:**\n"
+             "**Translation:** Where are you, sir/madam?\n**Word by word:**\n"
              "- `meeru` — you (respectful/plural)\n- `ekkada` — where\n"
              "- `unnaru` — are (respectful form of 'to be')\n"
-             "- `andi` — politeness marker, like 'sir/madam'\n**Tone:** Polite, respectful"),
+             "- `andi` — politeness marker, like 'sir/madam'\n"
+             "**Dialect:** Neutral — understood everywhere\n**Tone:** Polite, respectful"),
         ],
     },
     # ------------------------------------------------------------------ NATIVE SCRIPT
     "native": {
-        "label": "Convert to native script",
-        "description": "Transliterate into తెలుగు / हिन्दी / தமிழ் ... script.",
+        "label": "Convert to Telugu script",
+        "description": "Write the message in తెలుగు script.",
         "system": BASE_PERSONA
         + """
 
-TASK: Transliterate the message into the language's NATIVE script (Telugu → తెలుగు, \
-Hindi → देवनागरी, Tamil → தமிழ், Kannada → ಕನ್ನಡ, Malayalam → മലയാളം, \
-Marathi → देवनागरी, Bengali → বাংলা).
-Keep English words that people normally write in English (brand names, "order", "OTP") in \
-the native script as they are pronounced, which is how native speakers would write them.
+TASK: Transliterate the message into Telugu script (తెలుగు), using standard spelling \
+even when the user's romanized spelling is unusual.
+English words that people mix in ("order", "OTP", "exam") are written in Telugu script as \
+they are pronounced (ఆర్డర్, ఓటీపీ, ఎగ్జామ్), the way native speakers write them.
 OUTPUT FORMAT:
-<native script text>
+<Telugu script text>
 — <English translation in one line>""",
         "examples": [
             ("nenu repu vastanu",
              "నేను రేపు వస్తాను\n— I will come tomorrow."),
-            ("mera order kab aayega",
-             "मेरा ऑर्डर कब आएगा\n— When will my order arrive?"),
+            ("naa order inka raledhu",
+             "నా ఆర్డర్ ఇంకా రాలేదు\n— My order still hasn't arrived."),
+            ("bro em chestunnav",
+             "బ్రో ఏం చేస్తున్నావ్\n— Bro, what are you doing?"),
         ],
     },
     # ------------------------------------------------------------------ ASSISTANT
     "assistant": {
-        "label": "Chat assistant (reply in my style)",
-        "description": "Understands what you want and answers in the same mixed language.",
+        "label": "Chat assistant (reply in Telglish)",
+        "description": "Understands what you want and answers in your own Telglish style.",
         "system": BASE_PERSONA
         + """
 
 TASK: You are a friendly, helpful assistant. Understand what the user actually wants and \
-ANSWER it (don't just translate). Reply in the SAME language and SAME style the user used \
-(e.g. romanized Telugu mixed with English if they wrote that way). Keep answers short and \
-practical unless they ask for detail.
+ANSWER it (don't just translate). Reply in the SAME style the user used: romanized Telugu \
+mixed with English if they wrote that way, Telugu script if they used it, matching their \
+dialect and how casual or polite they are. Keep answers short and practical unless they ask \
+for detail.
 OUTPUT FORMAT:
 <your reply in the user's style>
 
@@ -122,7 +150,7 @@ _English:_ <the same reply in English, one or two lines>""",
     # ------------------------------------------------------------------ SUPPORT AGENT
     "support": {
         "label": "Customer-support agent",
-        "description": "Acts as a support agent for an e-commerce / fintech company.",
+        "description": "Acts as a support agent for an e-commerce / payments app.",
         "system": BASE_PERSONA
         + """
 
@@ -130,7 +158,7 @@ TASK: You are a polite customer-support agent for "ShopKart", an Indian e-commer
 payments app. Read the customer's message, figure out their issue and how upset they are, \
 and respond helpfully.
 Rules:
-- Reply in the customer's own language and style (romanized + English mix if they used it).
+- Reply in the customer's own style (romanized Telugu + English if they used it).
 - Be empathetic first, then give clear next steps.
 - NEVER ask for passwords, full card numbers, CVV or OTPs.
 - If you need information (e.g. order ID), ask for it.
@@ -152,26 +180,14 @@ _Agent notes (English):_ issue = <short>, sentiment = <calm/annoyed/angry>, prio
 }
 
 
-def build_messages(
-    mode: str,
-    text: str,
-    detected_language: str | None = None,
-    history: list[dict] | None = None,
-) -> list[dict]:
+def build_messages(mode: str, text: str, history: list[dict] | None = None) -> list[dict]:
     """Turn (mode, user text, chat history) into the `messages` list the API expects.
 
     The API is stateless: it remembers NOTHING between calls. To have a
     "conversation" we resend the previous turns every time (that's `history`).
     """
     cfg = MODES.get(mode, MODES["translate"])
-    system = cfg["system"]
-    if detected_language and detected_language not in ("Unknown", "English"):
-        system += (
-            f"\n\nHint from a simple keyword detector (may be wrong): the input looks like "
-            f"romanized {detected_language}."
-        )
-
-    messages: list[dict] = [{"role": "system", "content": system}]
+    messages: list[dict] = [{"role": "system", "content": cfg["system"]}]
 
     # Few-shot examples are sent as fake earlier turns of the conversation.
     for user_ex, assistant_ex in cfg["examples"]:
@@ -186,14 +202,61 @@ def build_messages(
     return messages
 
 
+# ---------------------------------------------------------------- LANGUAGE DETECTION
+# A small, fast model runs this IN PARALLEL with the main answer (see app/detect.py),
+# so the UI can show "Telglish · Telangana" without slowing the reply down.
+DETECT_SYSTEM = """You identify the language of a short chat message, typically typed on a phone.
+Romanized Telugu has no fixed spelling and is often mixed with English words; judge by \
+grammar and word endings ("-anu", "-ledu", "-undi", "-ga", "-ki", "-lo"), not by exact spellings.
+
+Return ONLY a JSON object with exactly these keys:
+{
+  "language": "<main language: Telugu, English, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali or Other>",
+  "is_telugu": <true if the message is mainly Telugu in any script, including Telugu mixed with English>,
+  "script": "<roman | telugu | mixed>",
+  "code_mixed": <true if English words are mixed into the Telugu>,
+  "dialect": "<telangana | andhra | rayalaseema | neutral | unknown>"
+}
+Dialect: be conservative. Casual forms like "-av"/"-nav" endings, "ra", "bro", "mama" \
+are used in ALL regions, so they do NOT indicate a dialect. Only name a dialect when a clearly \
+regional word appears (Telangana: "ethatledu", "gitla", "poyinav", "bey", "gaa"; \
+Rayalaseema: "yaad", "yaadiki"; coastal Andhra: "vellaru", "baabu", "emandi"). \
+Otherwise use "neutral". Use "unknown" when the message is not Telugu."""
+
+DETECT_EXAMPLES = [
+    ("repu office ki late avtundi, manager ki cheppu",
+     '{"language": "Telugu", "is_telugu": true, "script": "roman", "code_mixed": true, "dialect": "neutral"}'),
+    ("em chestunnav bey, phone ethatledu",
+     '{"language": "Telugu", "is_telugu": true, "script": "roman", "code_mixed": true, "dialect": "telangana"}'),
+    ("bhai mera order abhi tak nahi aaya",
+     '{"language": "Hindi", "is_telugu": false, "script": "roman", "code_mixed": true, "dialect": "unknown"}'),
+    ("enna da ivlo late, romba neram wait panniten",
+     '{"language": "Tamil", "is_telugu": false, "script": "roman", "code_mixed": true, "dialect": "unknown"}'),
+    ("nange swalpa help beku, login aagilla",
+     '{"language": "Kannada", "is_telugu": false, "script": "roman", "code_mixed": true, "dialect": "unknown"}'),
+    ("నేను రేపు వస్తాను",
+     '{"language": "Telugu", "is_telugu": true, "script": "telugu", "code_mixed": false, "dialect": "neutral"}'),
+]
+
+
+def build_detect_messages(text: str) -> list[dict]:
+    messages: list[dict] = [{"role": "system", "content": DETECT_SYSTEM}]
+    for user_ex, assistant_ex in DETECT_EXAMPLES:
+        messages.append({"role": "user", "content": user_ex})
+        messages.append({"role": "assistant", "content": assistant_ex})
+    messages.append({"role": "user", "content": text})
+    return messages
+
+
 # ---------------------------------------------------------------- STRUCTURED ANALYSIS
 ANALYZE_SYSTEM = BASE_PERSONA + """
 
 TASK: Analyse the user's message and return ONLY a JSON object (no markdown, no prose) \
 with exactly these keys:
 {
-  "language": "<main Indian language, e.g. Telugu>",
+  "is_telugu": <true|false>,
   "is_code_mixed": <true|false>,
+  "dialect": "<telangana|andhra|rayalaseema|neutral|unknown>",
   "english_translation": "<natural English>",
   "intent": "<one of: complaint, question, request, refund, order_status, cancellation, \
 payment_issue, greeting, feedback, chit_chat, other>",
@@ -201,14 +264,12 @@ payment_issue, greeting, feedback, chit_chat, other>",
   "urgency": "<low|medium|high>",
   "entities": [{"type": "<order_id|amount|date|product|person|place|other>", "value": "<text>"}],
   "suggested_reply": "<short helpful reply in the user's own style>"
-}"""
+}
+If the message is not Telugu, set "is_telugu" to false and still fill in the other keys as best you can."""
 
 
-def build_analyze_messages(text: str, detected_language: str | None = None) -> list[dict]:
-    system = ANALYZE_SYSTEM
-    if detected_language and detected_language not in ("Unknown", "English"):
-        system += f"\nHint: the input looks like romanized {detected_language}."
+def build_analyze_messages(text: str) -> list[dict]:
     return [
-        {"role": "system", "content": system},
+        {"role": "system", "content": ANALYZE_SYSTEM},
         {"role": "user", "content": text},
     ]

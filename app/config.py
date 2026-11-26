@@ -20,9 +20,9 @@ load_dotenv()  # reads a .env file in the project root, if one exists
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("GROQ_API_KEY", "")
 
-# Default model. Llama 3.3 70B is a strong, cheap, very fast open-weights model
-# on Groq. You can override it with LLM_MODEL in your .env file.
-DEFAULT_MODEL = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")
+# Default model. GPT-OSS-120B is OpenAI's open-weights model; on Groq it is fast
+# and handled Telglish slang best in our tests. Override with LLM_MODEL in .env.
+DEFAULT_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
 
 # Models shown in the UI dropdown. Model names change over time — if a provider
 # retires one, just edit this list (or the LLM_MODELS env var, comma-separated).
@@ -32,11 +32,9 @@ AVAILABLE_MODELS = [
         "LLM_MODELS",
         ",".join(
             [
-                "llama-3.3-70b-versatile",                     # Meta Llama 3.3 70B
-                "meta-llama/llama-4-maverick-17b-128e-instruct",  # Meta Llama 4 Maverick (MoE)
-                "meta-llama/llama-4-scout-17b-16e-instruct",   # Meta Llama 4 Scout (MoE, cheaper)
-                "openai/gpt-oss-120b",                         # OpenAI open-weights model
-                "llama-3.1-8b-instant",                        # tiny + very fast, lower quality
+                "openai/gpt-oss-120b",   # OpenAI open-weights, 120B (mixture of experts)
+                "qwen/qwen3.8-27b",      # Alibaba Qwen, very fast
+                "openai/gpt-oss-20b",    # smaller + cheaper GPT-OSS
             ]
         ),
     ).split(",")
@@ -44,6 +42,14 @@ AVAILABLE_MODELS = [
 ]
 if DEFAULT_MODEL not in AVAILABLE_MODELS:
     AVAILABLE_MODELS.insert(0, DEFAULT_MODEL)
+
+# Model used only to detect the language, in parallel with the main answer. In our
+# tests the 120B model rejected Tamil/Kannada look-alikes far better than 20B.
+DETECT_MODEL = os.getenv("LLM_DETECT_MODEL", "openai/gpt-oss-120b")
+
+# GPT-OSS models "think" before answering. Low effort keeps replies fast (~0.5 s
+# to first token instead of ~1.3 s); use "medium"/"high" for harder inputs.
+REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT", "low")
 
 # --- Generation settings ----------------------------------------------------
 # Temperature controls randomness. Translation should be faithful, so keep it low.

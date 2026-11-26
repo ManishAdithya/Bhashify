@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AIRomanizer</title>
+  <title>Bhashify</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="logo">अ→A</span>
+      <span class="logo">అ→A</span>
       <div>
-        <h1>AIRomanizer</h1>
-        <p class="tagline">Understands Telglish, Hinglish, Tanglish &amp; more — typed the way India actually types.</p>
+        <h1>Bhashify</h1>
+        <p class="tagline">Understands Telugu the way people actually type it: Telglish, any spelling, any dialect.</p>
       </div>
     </div>
     <span id="status" class="pill">connecting…</span>
@@ -40,10 +40,9 @@
       <div class="examples" id="examples"></div>
 
       <form id="form" class="composer">
-        <textarea id="input" rows="2" placeholder="Type in romanized Telugu, Hindi, Tamil… (Enter to send, Shift+Enter for new line)" maxlength="1500"></textarea>
+        <textarea id="input" rows="2" placeholder="Type in Telugu / Telglish… (Enter to send, Shift+Enter for new line)" maxlength="1500"></textarea>
         <button id="send" type="submit">Send</button>
       </form>
-      <div id="live-detect" class="hint"></div>
     </section>
 
     <aside class="side-col">
@@ -59,7 +58,7 @@
           <dt>Time to first token</dt><dd id="s-ttft">–</dd>
           <dt>Total time</dt><dd id="s-total">–</dd>
           <dt>Chunks / sec</dt><dd id="s-rate">–</dd>
-          <dt>Detected (rule-based)</dt><dd id="s-lang">–</dd>
+          <dt>Detected (LLM)</dt><dd id="s-lang">–</dd>
         </dl>
       </div>
     </aside>
