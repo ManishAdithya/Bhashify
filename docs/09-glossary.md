@@ -65,3 +65,13 @@
 | **Uvicorn** | The server program that runs FastAPI apps. |
 | **Docker / container** | Packaging an app with its whole environment so it runs the same anywhere. |
 | **Environment variable** | A setting passed to a program from outside its code (used for secrets/config). |
+| **Reasoning model** | A model that "thinks" in hidden text before answering (GPT-OSS). More thinking = often better, but slower and more tokens. |
+| **TF-IDF** | Term frequency × inverse document frequency: weights a word (or piece of a word) higher when it's frequent in this text but rare overall. |
+| **Character n-gram** | A piece of n letters, e.g. "led", "edu". Comparing pieces instead of whole words makes spelling variants match. |
+| **Cosine similarity** | How similar two vectors are, from the angle between them: 1 = same direction, 0 = nothing in common. |
+| **Stratified split** | Splitting data so each part has the same mix of categories. |
+| **Self-preference bias** | An LLM judge rating its own outputs too kindly. Fix: use a different judge model. |
+| **Luck baseline** | Re-running the unchanged setup to see how much results change by chance, before crediting a change with an improvement. |
+| **Error analysis** | Reading and grouping the failures to find out *why* the model fails, before trying fixes. |
+| **Rate limiting** | Capping how many requests a client can make per minute or day, to protect cost and quota. |
+| **CI (continuous integration)** | Automatically running the tests on every push (here: GitHub Actions). |

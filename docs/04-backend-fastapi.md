@@ -60,7 +60,7 @@ pytest -q
 
 ## 4.7 Exercises
 
-1. Open `/docs`, expand `POST /api/analyze`, click *Try it out*, and send a Hindi complaint.
+1. Open `/docs`, expand `POST /api/analyze`, click *Try it out*, and send a Telglish complaint. Then send a Hindi one and look at `is_telugu`.
 2. Send `{"text": ""}` to `/api/translate/stream`. Read the 422 error message.
 3. Add a `GET /api/examples` endpoint returning the example sentences, and make the UI load them from there instead of hard-coding them in `app.js`.
 4. Write a new test that checks the `native` mode prompt mentions "తెలుగు".

@@ -42,10 +42,13 @@ A web server handles many users at once. Waiting for the LLM is mostly *waiting 
 
 ```
 event: meta
-data: {"detection": {"language": "Telugu", ...}}
+data: {"model": "openai/gpt-oss-120b", "examples": [...]}
 
 event: token
 data: {"text": "I placed"}
+
+event: detect
+data: {"label": "Telglish · Telangana", "is_telugu": true, ...}
 
 event: token
 data: {"text": " an order"}
@@ -58,8 +61,9 @@ data: {"ttft_ms": 210, "total_ms": 1400, ...}
 Each event is `event:` + `data:` lines followed by a **blank line**. In `app/main.py`, `sse()` formats one event, and `StreamingResponse(event_stream(), media_type="text/event-stream")` sends them as they're yielded.
 
 Our event design:
-- `meta` first: the detected language, so the UI updates instantly
+- `meta` first: the model and the retrieved examples, so the UI updates instantly
 - `token` for every piece of text
+- `detect` whenever the parallel language-detection call finishes, slipped in between tokens
 - `error` if the LLM fails mid-stream (the HTTP status is already 200 by then, so errors must be sent *inside* the stream)
 - `done` with timing stats
 

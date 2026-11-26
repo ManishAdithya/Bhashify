@@ -47,7 +47,7 @@ We use 0.3 for chat and 0.1 for JSON analysis. **Exercise:** set `LLM_TEMPERATUR
 
 LLMs produce *plausible* text, not *verified* text. They can confidently invent facts, such as a refund policy that doesn't exist. Our support prompt explicitly says "You cannot actually look up orders" for this reason. Mitigations: clear instructions, giving the model the real data (that's what **RAG** does, see doc 11), and evaluation.
 
-## 1.6 Open-weights vs. closed models; why Llama?
+## 1.6 Open-weights vs. closed models; which model and why?
 
 | | Open-weights (Llama, Qwen, Mistral, GPT-OSS) | Closed (GPT-5, Claude, Gemini) |
 |---|---|---|
@@ -56,11 +56,13 @@ LLMs produce *plausible* text, not *verified* text. They can confidently invent 
 | Fine-tune it on your data? | Yes, fully | Limited |
 | Quality | Very good, usually a bit behind the frontier | Usually best |
 
-**Llama** is Meta's open-weights model family. *Llama 3.3 70B* has 70 billion parameters (the numbers inside the network). It's a great balance of quality, speed and price, and very good with Indian languages for its size.
+**This project uses GPT-OSS-120B**, OpenAI's open-weights model. It's a **Mixture-of-Experts (MoE)** model: it has many "expert" sub-networks and only activates a few per token, so it's fast for its 120 billion total parameters.
 
-**Llama 4** (Scout, Maverick) uses a **Mixture-of-Experts (MoE)** design: the model has many "expert" sub-networks and only activates a few per token. "17B-128E" means about 17B *active* parameters with 128 experts. That makes it fast for its total size. It's in the model dropdown, so **compare it yourself with the eval script.** That's a great thing to talk about in interviews ("I benchmarked Llama 3.3 70B vs Llama 4 Maverick on my test set and found…").
+It's also a **reasoning model**: it "thinks" in hidden text before answering. The `LLM_REASONING_EFFORT` setting controls how long: "low" gives about 0.5 s to the first token, "medium" is slower but fixed more translation errors in our experiment (see `eval/RESULTS.md`). The hidden reasoning tokens count toward cost and rate limits.
 
-> ⚠️ Model names change. Providers retire old models regularly. If you get "model not found", check [console.groq.com/docs/models](https://console.groq.com/docs/models) and update `LLM_MODELS` in `.env`.
+**How it was chosen:** the project started on Meta's **Llama 3.3 70B**, until Groq retired all its Llama models mid-project. The available models were then tested side by side on real Telglish: Qwen translated `bey` (dude) as "girl", and GPT-OSS-20B accepted Tamil sentences as Telugu, while GPT-OSS-120B handled both. Choosing a model **on evidence, not on reputation**, is a good interview story.
+
+> ⚠️ Model names change. Providers retire old models regularly (it happened in this project). If you get "model not found", check [console.groq.com/docs/models](https://console.groq.com/docs/models) and update `LLM_MODEL` / `LLM_MODELS` in `.env`.
 
 ## 1.7 Who runs the model? (Inference providers)
 
@@ -70,5 +72,5 @@ They nearly all copy OpenAI's API format ("OpenAI-compatible"), which is why our
 
 ## Exercise
 
-1. Pick the model `llama-3.1-8b-instant` in the UI and translate the Telugu examples. Then switch to `llama-3.3-70b-versatile`. What does the bigger model get right that the small one misses?
+1. Pick `openai/gpt-oss-20b` in the UI and translate the example sentences. Then switch to `openai/gpt-oss-120b`. What does the bigger model get right that the smaller one misses?
 2. Open `app/config.py` and find where temperature and max tokens are set. Change `LLM_MAX_TOKENS=20` and see what happens to long answers (they get cut off mid-sentence).

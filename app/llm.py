@@ -111,6 +111,8 @@ def _friendly_error(exc: Exception) -> str:
     msg = str(exc)
     if "AuthenticationError" in name or "401" in msg:
         return "Invalid API key. Check LLM_API_KEY / GROQ_API_KEY in your .env file."
+    if ("RateLimit" in name or "429" in msg) and ("per day" in msg or "TPD" in msg or "RPD" in msg):
+        return "Daily limit of the free API tier is used up. It refills gradually over the day; please try again later."
     if "RateLimit" in name or "429" in msg:
         return "Rate limit hit on the free tier. Wait a few seconds and try again."
     if "NotFound" in name or "model_not_found" in msg or "decommissioned" in msg:

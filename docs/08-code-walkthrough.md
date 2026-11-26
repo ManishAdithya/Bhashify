@@ -1,81 +1,83 @@
 # 8. Code walkthrough: follow one request end to end
 
-Let's follow the user typing **"nenu ninna order chesanu kani inka delivery raledu"** in *Translate* mode and pressing Enter.
+Let's follow the user typing **"naa delivery inka raledhu, tracking lo delivered ani undi"** in *Translate* mode and pressing Enter.
 
 ### Step 1: Browser (`static/app.js`)
 
-1. While typing, `liveDetect()` waits until you pause for 300 ms (**debouncing**, so we don't call the server on every keystroke), then calls `POST /api/detect` and shows "Looks like: Telugu".
-2. On Enter, `sendMessage(text)`:
-   - adds your bubble and an empty bot bubble with a blinking cursor
-   - `fetch("/api/translate/stream", {method: "POST", body: {text, mode, model, history}})`
-   - loops over `readSSE(res)`, which yields events as they arrive
+On Enter, `sendMessage(text)`:
+- adds your bubble and an empty bot bubble with a blinking cursor
+- calls `fetch("/api/translate/stream", {method: "POST", body: {text, mode, model, history}})`
+- loops over `readSSE(res)`, which yields events as they arrive. The browser's built-in `EventSource` only supports GET, so SSE is parsed by hand.
 
 ### Step 2: FastAPI receives it (`app/main.py → translate_stream`)
 
-1. FastAPI parses the JSON into a `TranslateRequest`. Pydantic validates it (non-empty, ≤1500 chars, history shape). Bad input → 422 before our code even runs.
-2. We check `mode` and `model` are allowed (400 if not).
-3. `detect_language(text)` → `Detection(language="Telugu", confidence=1.0, …)`.
+1. **Rate limit first** (`app/ratelimit.py`): has this visitor sent too many messages this minute or today, or has the whole demo hit its daily cap? If so, a `429` error with a `Retry-After` header. (Skipped in demo mode, which costs nothing.)
+2. FastAPI parses the JSON into a `TranslateRequest`. Pydantic validates it (non-empty, ≤1500 characters, history shape). Bad input gets a `422` before our code runs.
+3. `mode` and `model` are checked against the allowed lists (`400` if not).
 4. History is trimmed to the last N turns.
-5. `build_messages(...)` builds the prompt.
-6. We return a `StreamingResponse` wrapping the `event_stream()` async generator. FastAPI starts sending as soon as the generator yields.
+5. **Retrieval:** `similar_examples(text, 4)` finds the closest pool sentences.
+6. `build_messages(...)` builds the prompt.
+7. We return a `StreamingResponse` wrapping the `event_stream()` async generator. FastAPI starts sending as soon as the generator yields.
 
-### Step 3: The detector (`app/detect.py`)
+### Step 3: Retrieval (`app/retrieval.py`)
 
-`tokenize` → `["nenu", "ninna", "order", "chesanu", "kani", "inka", "delivery", "raledu"]`. Telugu markers found: nenu, ninna, chesanu, kani, inka, raledu = 6. Others = 0. Confidence = 6 / (6 + 0) = 1.0. English hints: order, delivery → english_ratio = 0.25.
+The message is normalised (`raledhu` → `raledu`), cut into character pieces (` ra`, `ral`, `ale`, `led`…), and turned into a TF-IDF vector. Its cosine similarity with every pool sentence is computed in under a millisecond, and the top 4 are returned. Only the **pool** split is ever loaded, never the test split.
 
 ### Step 4: Building the prompt (`app/prompts.py → build_messages`)
 
 ```
-[system]    BASE_PERSONA + translate TASK + OUTPUT FORMAT + "Hint: looks like romanized Telugu"
-[user]      nenu ninna order chesanu kani inka delivery raledu      ← few-shot example 1
+[system]    BASE_PERSONA (Telugu rules: spelling, dialects, slang, safety) + translate TASK + OUTPUT FORMAT
+[user]      nenu ninna order chesanu kani inka delivery raledu      ← fixed example 1
 [assistant] I placed an order yesterday, but it still hasn't been delivered.
-[user]      bhai kal ka plan cancel kar de ...                       ← example 2
-[assistant] Bro, cancel tomorrow's plan ...
-[user]      enna da ivlo late ...                                    ← example 3
-[assistant] Why are you so late? ...
-(... previous chat turns, if any ...)
-[user]      nenu ninna order chesanu kani inka delivery raledu       ← the real input
+  … 5 more fixed examples (Telangana slang, polite Andhra, short, spelling variants) …
+[user]      inka raledu                                             ← retrieved example (similar)
+[assistant] It hasn't come yet.
+  … 3 more retrieved examples …
+(… previous chat turns, if any …)
+[user]      naa delivery inka raledhu, tracking lo delivered ani undi   ← the real input
 ```
 
-(Funny detail: the real input here is identical to example 1. In real life that's fine. In evaluation it would be **leakage**, see doc 6!)
+Retrieved examples go **last**, closest to the real input, where they influence the model most. In other modes (explain, support…) the output format differs, so retrieved pairs go into the system prompt as a meaning reference instead.
 
-### Step 5: Calling the LLM (`app/llm.py → stream_chat`)
+### Step 5: Two model calls at once (`event_stream` in `main.py`)
 
-- If `DEMO_MODE` (no key): yields a fake answer word by word with small sleeps.
-- Else: `AsyncOpenAI(base_url=Groq).chat.completions.create(model=..., messages=..., temperature=0.3, max_tokens=700, stream=True)`, then `async for chunk` → `yield chunk.choices[0].delta.content`.
-- Any exception becomes an `LLMError` with a friendly message.
-
-### Step 6: Streaming back (`event_stream` in `main.py`)
-
-```
-yield sse("meta",  {detection, model, mode, demo_mode})   # instantly
-for each piece from stream_chat:
-    yield sse("token", {"text": piece})                    # as fast as Groq produces them
-yield sse("done",  {ttft_ms, total_ms, chunks, chunks_per_sec, text})
+```python
+yield sse("meta", {model, mode, demo_mode, examples})        # instantly
+detect_task = asyncio.create_task(safe_detect(text))         # starts detection in the background
+async for piece in stream_chat(messages, model):             # the answer, token by token
+    yield sse("token", {"text": piece})
+    if detect_task.done() and not sent:                      # detection finished? slip it in
+        yield sse("detect", detect_task.result())
+yield sse("done", {ttft_ms, total_ms, chunks, text})
 ```
 
-If `LLMError` happens mid-way: `yield sse("error", {...})`.
+- `stream_chat` (`app/llm.py`) calls Groq with `stream=True` and yields each chunk's text. Any provider error becomes an `LLMError` with a friendly message, such as "Daily limit of the free API tier is used up".
+- `safe_detect` (`app/detect.py`) asks the model for JSON: language, `is_telugu`, code-mixing, dialect. It **never raises**: if detection fails, the UI shows "unknown" and the answer still arrives. A test checks exactly this.
+- If the client disconnects, the `finally` block cancels the detection task so it doesn't leak.
 
-### Step 7: Browser renders
+### Step 6: Browser renders
 
-- `meta` → *Performance → Detected* shows "Telugu (100%)".
-- each `token` → append to `full`, re-render Markdown, scroll down.
-- `done` → show TTFT/total/rate, add model name + Copy button.
-- Push `{user, assistant}` into `state.history` so the next message has context.
+- `meta` → stores the retrieved examples; *Detected* shows "detecting…"
+- each `token` → appended to the text and re-rendered as Markdown
+- `detect` → *Detected (LLM)* shows e.g. "Telglish · Telangana"
+- `done` → shows timings, the model name, "4 similar examples" (hover to see them) and a Copy button
+- `{user, assistant}` goes into `state.history`, because the API is stateless and the next message needs context
 
-### Step 8 (optional): "Analyze last message"
+### Step 7 (optional): "Analyze last message"
 
-`POST /api/analyze` → `build_analyze_messages` (JSON schema in the system prompt) → `complete_json` with `response_format={"type": "json_object"}` → `json.loads` → the Insights panel renders intent / sentiment / urgency / entities as tags.
+`POST /api/analyze` → `build_analyze_messages` (JSON schema in the system prompt) → `complete_json` with `response_format={"type": "json_object"}` → `json.loads` → the Insights panel shows intent, sentiment, urgency and entities.
 
 ## Map of responsibilities
 
 | File | Responsibility | Talks to |
 |---|---|---|
 | `static/app.js` | UI, SSE parsing, chat history | `main.py` over HTTP |
-| `app/main.py` | HTTP endpoints, validation, SSE formatting, timing | detect, prompts, llm |
-| `app/detect.py` | Fast rule-based language guess | nothing (pure function) |
-| `app/prompts.py` | All prompt text and message building | nothing (pure function) |
+| `app/main.py` | Endpoints, validation, SSE, timing, parallel detection | everything below |
+| `app/ratelimit.py` | Per-visitor and global limits | nothing (in-memory) |
+| `app/retrieval.py` | Similar-example search over the pool | `data/telglish.jsonl` |
+| `app/detect.py` | Language, script and dialect detection | `llm.py` |
+| `app/prompts.py` | All prompt text and message building | nothing (pure functions) |
 | `app/llm.py` | Provider calls, streaming, JSON mode, demo mode, errors | Groq / any OpenAI-compatible API |
-| `app/config.py` | Settings from env | `.env` |
+| `app/config.py` | Settings from environment variables | `.env` |
 
-This separation (UI / API / business logic / external service / config) is called **separation of concerns**. It's why switching providers or adding a mode touches only one file.
+This separation (UI / API / logic / external service / config) is called **separation of concerns**. It's why switching from Llama to GPT-OSS, when the provider retired Llama mid-project, only meant changing two default values in `config.py`.

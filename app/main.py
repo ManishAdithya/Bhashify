@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
@@ -31,6 +31,7 @@ from . import config
 from .detect import detect, safe_detect
 from .llm import LLMError, complete_json, stream_chat
 from .prompts import MODES, build_analyze_messages, build_messages
+from .ratelimit import enforce_rate_limit
 from .retrieval import similar_examples
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -96,7 +97,7 @@ def modes():
     return [{"id": k, "label": v["label"], "description": v["description"]} for k, v in MODES.items()]
 
 
-@app.post("/api/detect")
+@app.post("/api/detect", dependencies=[Depends(enforce_rate_limit)])
 async def detect_endpoint(req: TextRequest):
     try:
         return (await detect(req.text)).to_dict()
@@ -114,7 +115,7 @@ def sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-@app.post("/api/translate/stream")
+@app.post("/api/translate/stream", dependencies=[Depends(enforce_rate_limit)])
 async def translate_stream(req: TranslateRequest):
     if req.mode not in MODES:
         raise HTTPException(400, f"Unknown mode '{req.mode}'. Choose from {list(MODES)}")
@@ -174,7 +175,7 @@ async def translate_stream(req: TranslateRequest):
 
 
 # ---------------------------------------------------------------- structured endpoint
-@app.post("/api/analyze")
+@app.post("/api/analyze", dependencies=[Depends(enforce_rate_limit)])
 async def analyze(req: TextRequest):
     model = _check_model(req.model)
     start = time.perf_counter()

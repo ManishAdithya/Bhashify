@@ -64,6 +64,15 @@ MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "700"))
 MAX_INPUT_CHARS = int(os.getenv("MAX_INPUT_CHARS", "1500"))
 MAX_HISTORY_TURNS = int(os.getenv("MAX_HISTORY_TURNS", "6"))
 
+# --- Rate limits (only when the app makes real API calls) --------------------
+# See app/ratelimit.py. Defaults suit Groq's free tier; raise them on a paid plan.
+RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "1") == "1"
+RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "6"))
+RATE_LIMIT_PER_DAY = int(os.getenv("RATE_LIMIT_PER_DAY", "30"))
+GLOBAL_DAILY_LIMIT = int(os.getenv("GLOBAL_DAILY_LIMIT", "60"))
+# Set to 1 only behind a hosting proxy (Render, Fly, ...) so the visitor's real IP is used.
+TRUST_PROXY = os.getenv("TRUST_PROXY", "0") == "1"
+
 # Demo mode: if there is no API key we fall back to a fake, offline "LLM" so
 # the app, the UI and the tests still run. Force it with DEMO_MODE=1.
 DEMO_MODE = os.getenv("DEMO_MODE", "0") == "1" or not LLM_API_KEY

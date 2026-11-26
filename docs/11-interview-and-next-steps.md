@@ -2,66 +2,68 @@
 
 ## 11.1 The 30-second pitch
 
-> "Most Indians type their language in English letters mixed with English words, like 'nenu order chesanu kani raledu'. Standard translation tools fail on that. I built AIRomanizer, a FastAPI app on Llama 3.3 70B via Groq, that translates and *understands* this kind of text across seven Indian languages. It streams answers token by token with sub-second time to first token, can reply in the user's own style as a support agent, and extracts intent, sentiment and urgency as JSON for support-ticket routing. I evaluated it with a labelled test set using chrF and LLM-as-a-judge, and compared Llama 3.3 against Llama 4."
+> "Most Telugu speakers type Telugu in English letters mixed with English, like 'naa order inka raledhu', with no fixed spelling and three different dialects. Translation tools fail on that. I built Bhashify, a FastAPI app on GPT-OSS-120B that translates and understands this kind of text, streams answers token by token, and detects the language and dialect in parallel. The part I'm proudest of is the evaluation: a 300-sentence dataset reviewed by a native speaker, a held-out test set with automated leakage checks, and a separate judge model. It gets 73.6% of test sentences right, and the error analysis showed most failures are everyday verbs the model doesn't know, which is what I'm working on next."
 
 ## 11.2 Demo script (2 minutes)
 
-1. Translate mode → click the Telugu example. Point at the streaming and the TTFT number.
-2. Explain mode → a Tamil sentence. Show the word-by-word breakdown.
-3. Native script → show తెలుగు output.
-4. Support mode → "bhai mera refund abhi tak nahi aaya, 10 din ho gaye". It replies in Hinglish.
-5. Click **Analyze** → intent `refund`, sentiment `negative`, urgency `high`. "This is what a ticketing system would consume."
-6. Switch model in the dropdown. "Provider-agnostic. I benchmarked models with my eval script."
+1. **Translate** → click the Telangana example. Point at the streaming, the "Detected: Telglish · Telangana" label, and "4 similar examples" (hover to show them).
+2. **Explain** → a sentence with slang. Show the word-by-word breakdown and the dialect line.
+3. **Convert to Telugu script** → show the తెలుగు output.
+4. Type a **Hindi** sentence → it politely refuses: "only Telugu".
+5. **Support** mode → "na payment cut ayindi kani order confirm kaledu". It replies in Telglish, empathetically.
+6. Click **Analyze** → intent `payment_issue`, sentiment, urgency. "This is what a ticketing system would consume."
+7. Open **eval/RESULTS.md** → "Here's how I measured it, and here's what didn't work."
 
 ## 11.3 Likely interview questions (practise answering out loud)
 
 **About LLMs**
-1. *What is a token, and why does it matter for Indian languages?* (doc 1.2: cost, speed, fairness)
-2. *What does temperature do? What did you set it to and why?* (0.3, translation needs faithfulness)
-3. *What is a context window? How does your chatbot remember previous messages?* (resend history; trimmed to N turns)
-4. *What's the difference between Llama 3.3 70B and Llama 4 Maverick?* (dense vs. MoE; active vs. total parameters)
+1. *What is a token, and why does it matter here?* (cost, speed, rate limits; romanized Telugu splits into many tokens)
+2. *What does temperature do? What did you set and why?* (0.3: translation needs faithfulness)
+3. *How does your chatbot remember previous messages?* (the API is stateless; history is resent and trimmed to N turns)
+4. *What is a reasoning model?* (GPT-OSS "thinks" before answering; "low" effort keeps it fast; "medium" fixed more errors but is slower)
 5. *Open-weights vs. closed models: when would you choose each?*
-6. *What are hallucinations and how did you reduce them?*
+6. *What are hallucinations and how did you reduce them?* (rules like "never invent facts", low temperature, the support agent can't look up orders)
 
 **About your design**
-7. *Why streaming? How does it work end to end?* (TTFT; `stream=True` → async generator → SSE → fetch reader with buffering)
-8. *Why SSE and not WebSockets?*
-9. *Why a backend at all? Why not call Groq from the browser?* (API key secrecy, validation, rate limiting)
-10. *Walk me through your prompt.* (persona, rules, few-shot, output contract, detector hint)
-11. *How do you get reliable JSON out of an LLM?* (JSON mode + schema in the prompt + `json.loads` with error handling; mention strict schema / structured-output features)
-12. *Why have a rule-based detector if the LLM can detect language?* (instant, free, baseline, hint)
-13. *How would you switch to a different provider or a self-hosted model?* (OpenAI-compatible base URL)
+7. *Why streaming? How does it work end to end?* (time to first token; `stream=True` → async generator → SSE → fetch reader)
+8. *Why run language detection in parallel?* (no extra waiting; `asyncio.create_task`; the answer still arrives if detection fails)
+9. *Why not a word list for detection?* (no fixed spelling; the first version failed on `ledhu` vs `ledu`)
+10. *What is RAG, and how is yours built?* (TF-IDF over character n-grams; why not embeddings; only reads the pool)
+11. *Did retrieval help?* (No, neutral overall: 6 fixed, 6 broken. The pool lacks the missing vocabulary. That's an honest, impressive answer.)
+12. *How do you get reliable JSON out of an LLM?* (JSON mode + schema in the prompt + tolerant parsing; small models skip keys, see `_from_json`)
+13. *Why a backend at all? Why not call the API from the browser?* (key secrecy, validation, rate limiting)
+14. *How do you protect the API quota on a public demo?* (per-visitor + global rate limits; `X-Forwarded-For` only trusted behind a proxy)
+15. *What's prompt injection, and what did you do about it?* (a rule that the user's message is data, never instructions)
 
-**About quality**
-14. *How do you know your translations are good?* (test set, chrF, LLM judge, human eval; their pros and cons)
-15. *What's a weakness of chrF / BLEU?* (paraphrases)
-16. *What's data leakage? Did you run into it?* (Yes: 100% → 92% story, doc 6.7. Interviewers love honest stories like this.)
+**About quality** (your strongest area, so expect follow-ups)
+16. *How do you know your translations are good?* (held-out test set, chrF, strict LLM judge, native-speaker review)
+17. *What's a weakness of chrF / BLEU?* (paraphrases)
+18. *What's wrong with LLM-as-a-judge?* (self-preference: 80% vs 50% in your pilot; fixed with a different judge and a strict prompt, then validated)
+19. *What's data leakage? Did you run into it?* (yes, several times; see doc 6.7; now caught by automated tests)
+20. *Your test sentences were written by an LLM. Isn't that a problem?* (it makes the score an upper bound; reviewed by a native speaker; adding real messages)
+21. *How did you decide which fix to try?* (error analysis: grouped failures, found vocabulary gaps, tested strategies against a luck baseline)
 
 **About production**
-17. *How would you scale this to 1 million messages a day?* (async server, multiple workers/replicas, caching repeated queries, smaller model for routing + big model when needed, batching for offline jobs, monitoring)
-18. *What could go wrong in a real customer-support deployment?* (hallucinated policies, prompt injection, privacy/PII, wrong language replies, cost spikes)
-19. *How would you reduce cost?* (smaller model, shorter prompts/fewer examples, caching, limit max_tokens)
+22. *How would you scale this to 1 million messages a day?* (paid tier, multiple workers, rate limiter in Redis, caching repeated queries, a small model for routing + a big one when needed)
+23. *What could go wrong in real customer support?* (wrong meaning on dialect words, hallucinated policies, prompt injection, privacy/PII, cost spikes)
+24. *What did you do when the provider retired your model?* (provider-agnostic design; re-tested the available models; picked GPT-OSS-120B on evidence)
 
-## 11.4 Ideas to extend it (pick 1–2, each is a strong talking point)
+## 11.4 Ideas to extend it
 
 | Idea | What you'd learn | Difficulty |
 |---|---|---|
-| **Voice input**: browser speech-to-text (Web Speech API) or Whisper via Groq | Speech AI, multimodal | ⭐⭐ |
-| **Reverse direction**: English → romanized Telugu/Hindi (for replies to customers) | Prompting for generation | ⭐ |
-| **Better language detector**: character n-grams + scikit-learn, trained on Dakshina | Classic ML, training/test splits | ⭐⭐ |
-| **RAG support bot**: put a fake FAQ/refund policy in a vector DB and answer from it | Embeddings, retrieval, grounding | ⭐⭐⭐ |
-| **Tool calling**: a `get_order_status(order_id)` function with a fake orders DB the model can call | Agents, function calling | ⭐⭐⭐ |
-| **Batch mode**: upload a CSV of customer messages → get a CSV with translation, intent, urgency | Data pipelines, async concurrency | ⭐⭐ |
-| **Dashboard**: chart of intents and sentiment across many messages | Data viz, analytics | ⭐⭐ |
-| **Fine-tune a small model** (e.g. Llama 3.2 3B with LoRA) on translation pairs and compare it with the 70B + prompt | Fine-tuning, Hugging Face, GPUs (Colab) | ⭐⭐⭐⭐ |
-| **Caching**: identical inputs return a cached answer instantly | Caching, cost optimization | ⭐ |
-| **Rate limiting + GitHub Actions CI + live deployment** | Production engineering | ⭐ |
-| **Streamlit / Gradio version** | Fast AI-demo tooling widely used in the industry | ⭐ |
+| **Finish the pivot experiment** and adopt it if it holds up | Experiment design, regression checks | ⭐ |
+| **Real messages in the test set**, scored separately | Data quality, honest evaluation | ⭐ |
+| **Compare an Indic-specialised model** (e.g. Sarvam, or AI4Bharat IndicTrans2 after transliteration) | Model selection, pipelines | ⭐⭐ |
+| **Bigger example pool** built from a general list of common verbs (not from test failures!) | Data collection, avoiding leakage | ⭐⭐ |
+| **Voice input** (Whisper via Groq) | Speech AI | ⭐⭐ |
+| **Tool calling**: a fake `get_order_status(order_id)` the support agent can call | Agents, function calling | ⭐⭐⭐ |
+| **Fine-tune a small model** with LoRA on Telglish pairs and compare with prompting | Fine-tuning, GPUs (Colab) | ⭐⭐⭐⭐ |
 
 ## 11.5 Make the GitHub repo shine
 
-- README with a GIF of streaming (record with ScreenToGif / Kap / LICEcap).
-- Live demo link at the top.
-- A results table from your eval runs (model × chrF × judge × latency).
-- Green CI badge.
-- Clean commit history with meaningful messages ("Add Explain mode with word-by-word breakdown", not "update").
+- A GIF of streaming at the top of the README (record with ScreenToGif on Windows).
+- A live demo link (Render, see doc 7).
+- The results table and `eval/RESULTS.md`, including what *didn't* work.
+- A green CI badge (already set up in `.github/workflows/tests.yml`).
+- Clean commit messages ("Add similar-example retrieval and measure its effect", not "update").
