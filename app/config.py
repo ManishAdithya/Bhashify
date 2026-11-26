@@ -51,6 +51,10 @@ DETECT_MODEL = os.getenv("LLM_DETECT_MODEL", "openai/gpt-oss-120b")
 # to first token instead of ~1.3 s); use "medium"/"high" for harder inputs.
 REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT", "low")
 
+# How many similar examples to retrieve from the example pool for each message
+# (see app/retrieval.py). 0 turns retrieval off — handy for measuring its effect.
+RETRIEVAL_K = int(os.getenv("RETRIEVAL_K", "4"))
+
 # --- Generation settings ----------------------------------------------------
 # Temperature controls randomness. Translation should be faithful, so keep it low.
 TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.3"))

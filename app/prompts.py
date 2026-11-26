@@ -180,17 +180,38 @@ _Agent notes (English):_ issue = <short>, sentiment = <calm/annoyed/angry>, prio
 }
 
 
-def build_messages(mode: str, text: str, history: list[dict] | None = None) -> list[dict]:
-    """Turn (mode, user text, chat history) into the `messages` list the API expects.
+def build_messages(
+    mode: str,
+    text: str,
+    history: list[dict] | None = None,
+    similar: list[tuple[str, str]] | None = None,
+) -> list[dict]:
+    """Turn (mode, user text, chat history, similar examples) into the `messages` list the API expects.
 
     The API is stateless: it remembers NOTHING between calls. To have a
     "conversation" we resend the previous turns every time (that's `history`).
+
+    `similar` holds (Telglish, English) pairs retrieved from the example pool because
+    they look like this message (see app/retrieval.py). In translate mode they become
+    extra few-shot turns, placed last so they sit closest to the real input. Other
+    modes have different output formats, so there they go into the system prompt as a
+    meaning reference instead.
     """
     cfg = MODES.get(mode, MODES["translate"])
-    messages: list[dict] = [{"role": "system", "content": cfg["system"]}]
+    fixed = cfg["examples"]
+    fixed_inputs = {u for u, _ in fixed}
+    similar = [(u, a) for u, a in (similar or []) if u not in fixed_inputs]
+
+    system = cfg["system"]
+    if similar and mode != "translate":
+        refs = "\n".join(f'- "{u}" = "{a}"' for u, a in similar)
+        system += ("\n\nCorrect English meanings of similar messages, from a checked dataset. "
+                   "Use them to understand words and phrasing; do not copy them:\n" + refs)
+    messages: list[dict] = [{"role": "system", "content": system}]
 
     # Few-shot examples are sent as fake earlier turns of the conversation.
-    for user_ex, assistant_ex in cfg["examples"]:
+    shots = fixed + (similar if mode == "translate" else [])
+    for user_ex, assistant_ex in shots:
         messages.append({"role": "user", "content": user_ex})
         messages.append({"role": "assistant", "content": assistant_ex})
 

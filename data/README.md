@@ -6,7 +6,7 @@ Hand-checked Telglish (romanized, code-mixed Telugu) → English pairs used to *
 
 | File | What it is |
 |---|---|
-| `telglish.jsonl` | 300 drafted sentences across 20 categories, plus any real messages added during review |
+| `telglish.jsonl` | 300 LLM-drafted, human-reviewed sentences across 20 categories, plus any real messages added during review |
 | `negatives.jsonl` | 18 non-Telugu messages (Hindi, Tamil, Kannada, Malayalam, Bengali, Marathi, English). The detector must say "not Telugu" for these |
 | `cache/` | Downloaded Telugu-script samples (gitignored, see below) |
 
@@ -20,8 +20,9 @@ Each row of `telglish.jsonl`:
 - **category**: 20 topics × 15 sentences: daily chat, family, friends' slang, college, office, shopping, payments, travel, health, food, movies/cricket, phone/tech, emotions, polite requests, Telangana, Andhra, Rayalaseema, very short messages, long messy messages, and Telugu script.
 - **dialect**: `neutral`, `telangana`, `andhra` or `rayalaseema`.
 - **split**: `pool` (160) or `test` (140), see below.
-- **status**: `draft` → reviewed as `ok`, `fixed` or `rejected`.
-- **source**: `drafted` or `user` (real messages added by the reviewer).
+- **status**: `ok`, `fixed` or `rejected` (`draft` before review).
+- **reviewed**: `true` only if a native speaker actually checked this row. The rest were accepted without review.
+- **source**: `drafted` (written by an LLM, then reviewed) or `user` (real messages added by the reviewer).
 
 ## Two splits, never mixed
 
@@ -36,7 +37,7 @@ The split is **stratified**: within each category, sentences alternate between p
 
 ## How it was made
 
-1. **Drafted** with deliberate variety: spelling variants (`ledu`/`ledhu`), slang, three dialects, very short and very long messages, Telugu script and mixed script.
+1. **Drafted with the help of an LLM** to cover many topics and dialects quickly, with deliberate variety: spelling variants (`ledu`/`ledhu`), slang, three dialects, very short and very long messages, Telugu script and mixed script.
 2. **Reviewed by a native Telugu speaker** with the local review tool. Every sentence is approved, corrected or rejected:
 
    ```bash
@@ -44,9 +45,9 @@ The split is **stratified**: within each category, sentences alternate between p
    ```
 
    Then open <http://localhost:8001>.
-3. **Topped up with real messages** from everyday chats (names and numbers removed).
+3. **Real messages** from everyday chats (names and numbers removed) can be added with the tool's "Add your own" tab. They always go to the test split.
 
-Until review is complete, eval scores are marked *provisional*.
+**Current state:** all 300 drafted sentences were reviewed by a native Telugu speaker, and none needed corrections or rejection. No real messages have been added yet.
 
 ## Telugu-script test pairs
 
@@ -57,5 +58,5 @@ The dataset card lists no license, so these rows are **not stored in this repo**
 ## Limitations
 
 - 300 sentences can't cover every dialect, slang word or spelling, so the test set gives an *estimate*, roughly ±7% on 140 rows.
-- Drafted sentences are cleaner than real chat. That's why real messages are added to the test set.
-- One reviewer means one person's judgment on dialect and nuance.
+- **LLM-written text is cleaner than real chat:** fewer typos, tidier punctuation, more complete sentences. A perfect pass rate in review points the same way. Treat scores on the drafted test set as an **upper bound** on real-world accuracy; real messages (`source: user`) make the test harder and more honest.
+- The drafting model may have blind spots in regional phrasing, especially Telangana and Rayalaseema. Review reduces this, but one reviewer means one person's judgment on dialect and nuance.

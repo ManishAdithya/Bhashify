@@ -14,11 +14,13 @@ from app import config
 from app.detect import safe_detect
 from app.llm import LLMError, stream_chat
 from app.prompts import MODES, build_messages
+from app.retrieval import similar_examples
 
 
 async def answer(text: str, mode: str, model: str, history: list[dict]) -> str:
     detection = asyncio.create_task(safe_detect(text))  # runs while the answer streams
-    messages = build_messages(mode, text, history)
+    examples = similar_examples(text, config.RETRIEVAL_K)
+    messages = build_messages(mode, text, history, [(e.text, e.reference) for e in examples])
     full = ""
     try:
         async for piece in stream_chat(messages, model):

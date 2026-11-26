@@ -69,6 +69,7 @@ def review(row_id: str, body: Review):
         if row is None:
             raise HTTPException(404, f"No row {row_id}")
         row["status"] = body.status
+        row["reviewed"] = body.status != "draft"   # a human has now looked at it
         for key in ("text", "reference", "dialect"):
             value = getattr(body, key)
             if value is not None:
@@ -90,7 +91,7 @@ def add(body: NewRow):
         n = 1 + sum(r["id"].startswith("real-") for r in data)
         row = {"id": f"real-{n:02d}", "text": body.text.strip(), "reference": body.reference.strip(),
                "category": "real", "dialect": body.dialect, "split": "test",
-               "status": "ok", "source": "user"}
+               "status": "ok", "reviewed": True, "source": "user"}
         data.append(row)
         save(data)
         return row

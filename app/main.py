@@ -31,6 +31,7 @@ from . import config
 from .detect import detect, safe_detect
 from .llm import LLMError, complete_json, stream_chat
 from .prompts import MODES, build_analyze_messages, build_messages
+from .retrieval import similar_examples
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -120,11 +121,13 @@ async def translate_stream(req: TranslateRequest):
     model = _check_model(req.model)
 
     history = [t.model_dump() for t in req.history][-config.MAX_HISTORY_TURNS * 2 :]
-    messages = build_messages(req.mode, req.text, history)
+    examples = similar_examples(req.text, config.RETRIEVAL_K)
+    messages = build_messages(req.mode, req.text, history, [(e.text, e.reference) for e in examples])
 
     async def event_stream():
-        # 1) Metadata first.
-        yield sse("meta", {"model": model, "mode": req.mode, "demo_mode": config.DEMO_MODE})
+        # 1) Metadata first, including which pool examples were retrieved for this message.
+        yield sse("meta", {"model": model, "mode": req.mode, "demo_mode": config.DEMO_MODE,
+                           "examples": [{"text": e.text, "score": e.score} for e in examples]})
         start = time.perf_counter()
         # 2) Start language detection IN PARALLEL with the main answer. A small model
         #    answers in ~0.2 s; we send its result as soon as it's ready, between tokens.

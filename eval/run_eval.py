@@ -6,6 +6,7 @@ Evaluate Bhashify on the held-out TEST split of data/telglish.jsonl. Needs a rea
     python -m eval.run_eval --native 50           # + Telugu-script mode on 50 public-dataset pairs
     python -m eval.run_eval --limit 20            # quick run on the first 20 rows
     python -m eval.run_eval --model qwen/qwen3.8-27b
+    python -m eval.run_eval --retrieval-k 0       # without similar examples, for comparison
 
 What gets measured (see docs/06-evaluation.md):
   1. Detection accuracy — does the detector say "Telugu" for every Telglish test row
@@ -13,8 +14,10 @@ What gets measured (see docs/06-evaluation.md):
   2. chrF               — character n-gram overlap between our English and the human
                           reference (0-100, higher = closer). Cheap, but punishes
                           correct paraphrases.
-  3. LLM judge          — a second model call grades meaning from 1 to 5. Understands
-                          paraphrases, but can be biased; that's why we report both.
+  3. LLM judge          — a DIFFERENT model (default Qwen) grades meaning from 1 to 5.
+                          Understands paraphrases, but can be biased; that's why we
+                          report both. A model grading its own output tends to be
+                          lenient (self-preference bias), hence the separate judge.
   4. Telugu-script chrF — for the "Convert to Telugu script" mode.
 
 Only the TEST split is used here. The POOL split feeds the app's examples, so
@@ -36,6 +39,7 @@ from app import config
 from app.detect import detect
 from app.llm import LLMError, complete_json, stream_chat
 from app.prompts import build_messages
+from app.retrieval import similar_examples
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "data"
@@ -75,20 +79,21 @@ def chrf(hypothesis: str, reference: str, max_n: int = 6, beta: float = 2.0) -> 
 
 
 # ---------------------------------------------------------------- LLM helpers
-async def with_retry(make_call, tries: int = 4):
-    """Free tiers rate-limit quickly; wait and retry instead of losing the row."""
+async def with_retry(make_call, tries: int = 8):
+    """Free tiers rate-limit quickly (Groq: 8,000 tokens/minute); wait and retry instead of losing the row."""
     for attempt in range(tries):
         try:
             return await make_call()
         except LLMError as exc:
             if "Rate limit" not in str(exc) or attempt == tries - 1:
                 raise
-            await asyncio.sleep(5 * (attempt + 1))
+            await asyncio.sleep(min(60, 10 * (attempt + 1)))
 
 
 async def run_mode(mode: str, text: str, model: str) -> tuple[str, float]:
     start = time.perf_counter()
-    out = "".join([p async for p in stream_chat(build_messages(mode, text), model)])
+    similar = [(e.text, e.reference) for e in similar_examples(text, config.RETRIEVAL_K)]
+    out = "".join([p async for p in stream_chat(build_messages(mode, text, similar=similar), model)])
     return out.strip(), time.perf_counter() - start
 
 
@@ -143,7 +148,7 @@ async def eval_detection(rows: list[dict], negatives: list[dict]) -> dict:
     return {"accuracy": round(acc, 3), "n": len(items), "misses": [m["id"] for m in misses]}
 
 
-async def eval_translation(rows: list[dict], model: str, use_judge: bool) -> dict:
+async def eval_translation(rows: list[dict], model: str, use_judge: bool, judge_model: str) -> dict:
     print(f"\n2) Translation with {model} ({len(rows)} test rows)")
     for r in rows:
         try:
@@ -154,7 +159,7 @@ async def eval_translation(rows: list[dict], model: str, use_judge: bool) -> dic
         r.update(hypothesis=hyp, seconds=round(secs, 2), chrf=round(chrf(hyp, r["reference"]), 1))
         if use_judge:
             try:
-                j = await with_retry(lambda: judge(r["text"], r["reference"], hyp, model))
+                j = await with_retry(lambda: judge(r["text"], r["reference"], hyp, judge_model))
                 r.update(judge_score=j.get("score"), judge_reason=j.get("reason"))
             except LLMError as exc:
                 r["judge_error"] = str(exc)
@@ -216,10 +221,16 @@ async def main() -> None:
     ap = argparse.ArgumentParser(description="Evaluate Bhashify on the held-out test split")
     ap.add_argument("--model", default=config.DEFAULT_MODEL)
     ap.add_argument("--judge", action="store_true", help="also score with LLM-as-a-judge")
+    ap.add_argument("--judge-model", default="qwen/qwen3.8-27b",
+                    help="a DIFFERENT model from the one being graded avoids self-preference bias "
+                         "(and on Groq it has its own rate-limit quota)")
     ap.add_argument("--native", type=int, default=0, metavar="N", help="also test Telugu-script mode on N pairs")
     ap.add_argument("--limit", type=int, default=0, help="only use the first N test rows (quick runs)")
     ap.add_argument("--skip-detection", action="store_true")
+    ap.add_argument("--retrieval-k", type=int, default=config.RETRIEVAL_K,
+                    help="similar pool examples per message (0 = off, to measure retrieval's effect)")
     args = ap.parse_args()
+    config.RETRIEVAL_K = args.retrieval_k
 
     if config.DEMO_MODE:
         print("Demo mode (no API key): nothing to evaluate. Add GROQ_API_KEY to .env.")
@@ -229,17 +240,17 @@ async def main() -> None:
     negatives = load_jsonl(DATA / "negatives.jsonl")
     if args.limit:
         rows, negatives = rows[: args.limit], negatives[: max(3, args.limit // 5)]
-    drafts = sum(r["status"] == "draft" for r in rows)
+    drafts = sum(not r.get("reviewed") for r in rows)
     if drafts:
-        print(f"⚠ {drafts}/{len(rows)} test references are unreviewed drafts. "
-              f"Scores are provisional until a native speaker reviews them (tools/review_app.py).")
+        print(f"Note: {len(rows) - drafts}/{len(rows)} test references were checked by a native speaker; "
+              f"the other {drafts} were accepted without review (tools/review_app.py).")
 
     report: dict = {"model": args.model, "detect_model": config.DETECT_MODEL,
-                    "reasoning_effort": config.REASONING_EFFORT, "unreviewed_drafts": drafts,
+                    "reasoning_effort": config.REASONING_EFFORT, "retrieval_k": config.RETRIEVAL_K, "judge_model": args.judge_model if args.judge else None, "human_reviewed": len(rows) - drafts, "not_reviewed": drafts,
                     "date": time.strftime("%Y-%m-%d %H:%M")}
     if not args.skip_detection:
         report["detection"] = await eval_detection(rows, negatives)
-    report["translation"] = await eval_translation(rows, args.model, args.judge)
+    report["translation"] = await eval_translation(rows, args.model, args.judge, args.judge_model)
     if args.native:
         report["native"] = await eval_native(args.native, args.model)
     report["rows"] = rows

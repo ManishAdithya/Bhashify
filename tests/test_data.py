@@ -40,6 +40,7 @@ def test_rows_are_well_formed():
         assert r["split"] in {"pool", "test"}, r["id"]
         assert r["status"] in {"draft", "ok", "fixed", "rejected"}, r["id"]
         assert r["dialect"] in {"neutral", "telangana", "andhra", "rayalaseema"}, r["id"]
+        assert isinstance(r["reviewed"], bool), r["id"]
 
 
 def test_pool_and_test_do_not_overlap():
@@ -80,7 +81,7 @@ def test_review_fix_is_saved(tmp_path, monkeypatch):
     r = client.post(f"/api/rows/{first['id']}", json={"status": "fixed", "reference": "  New English.  "})
     assert r.status_code == 200
     saved = json.loads(copy.read_text(encoding="utf-8").splitlines()[0])
-    assert saved["status"] == "fixed" and saved["reference"] == "New English."
+    assert saved["status"] == "fixed" and saved["reference"] == "New English." and saved["reviewed"] is True
 
 
 def test_review_add_goes_to_test_split_and_blocks_duplicates(tmp_path, monkeypatch):

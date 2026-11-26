@@ -126,9 +126,9 @@ function toast(msg) {
 }
 
 function renderCounts() {
-  const c = { draft: 0, ok: 0, fixed: 0, rejected: 0 };
-  rows.forEach((r) => c[r.status] = (c[r.status] || 0) + 1);
-  const reviewed = rows.length - c.draft;
+  const c = { ok: 0, fixed: 0, rejected: 0 };
+  rows.filter((r) => r.reviewed).forEach((r) => c[r.status] = (c[r.status] || 0) + 1);
+  const reviewed = rows.filter((r) => r.reviewed).length;
   $("progress").style.width = `${(100 * reviewed / rows.length).toFixed(1)}%`;
   $("counts").innerHTML = `<span><b>${reviewed}</b> / ${rows.length} reviewed</span>
     <span>✓ ${c.ok} correct</span><span>✎ ${c.fixed} fixed</span><span>✗ ${c.rejected} rejected</span>
@@ -140,7 +140,7 @@ function renderCounts() {
 function nextDraft(from) {
   for (let k = 0; k < rows.length; k++) {
     const j = (from + k) % rows.length;
-    if (rows[j].status === "draft") return j;
+    if (!rows[j].reviewed) return j;
   }
   return -1;
 }
@@ -153,7 +153,7 @@ function show(i) {
   original = { text: r.text, reference: r.reference, dialect: r.dialect };
   $("meta").innerHTML = `<span class="chip">${r.id}</span><span class="chip">${r.category.replace("_", " ")}</span>
     <span class="chip">${r.split === "test" ? "test set" : "example pool"}</span>
-    <span class="chip status-${r.status}">${r.status}</span>`;
+    <span class="chip status-${r.reviewed ? r.status : "draft"}">${r.reviewed ? r.status : "not reviewed"}</span>`;
   $("text").value = r.text; $("reference").value = r.reference; $("dialect").value = r.dialect;
   updateDirty();
   $("reference").focus();

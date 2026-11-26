@@ -116,6 +116,7 @@ async function sendMessage(text) {
     for await (const { event, data } of readSSE(res)) {
       if (event === "meta") {
         $("s-lang").textContent = "detecting…";
+        state.lastExamples = data.examples || [];
       } else if (event === "detect") {
         // Arrives from a parallel LLM call, somewhere between the tokens.
         $("s-lang").textContent = data.label || "unknown";
@@ -150,6 +151,15 @@ function addMeta(el, text, stats) {
   const meta = document.createElement("div");
   meta.className = "meta";
   meta.innerHTML = `<span>${escapeHtml($("model").value)}</span><span>first token ${stats.ttft_ms} ms</span>`;
+  const ex = state.lastExamples || [];
+  if (ex.length) {
+    // Show which pool examples were retrieved for this message (hover for the list).
+    const s = document.createElement("span");
+    s.textContent = `${ex.length} similar example${ex.length === 1 ? "" : "s"}`;
+    s.title = ex.map((e) => `${e.score.toFixed(2)}  ${e.text}`).join("\n");
+    s.style.cursor = "help";
+    meta.appendChild(s);
+  }
   const copy = document.createElement("button");
   copy.className = "ghost";
   copy.textContent = "Copy";
