@@ -1,16 +1,24 @@
 """
-Evaluate Bhashify on a small labelled test set. Needs a real API key.
+Evaluate Bhashify on the held-out TEST split of data/telglish.jsonl. Needs a real API key.
 
-    python -m eval.run_eval --llm           # detection accuracy + translation quality
-    python -m eval.run_eval --llm --judge   # + "LLM-as-a-judge" scores (1-5)
-    python -m eval.run_eval --llm --model meta-llama/llama-4-maverick-17b-128e-instruct
+    python -m eval.run_eval                       # detection + translation (test split)
+    python -m eval.run_eval --judge               # + "LLM-as-a-judge" scores (1-5)
+    python -m eval.run_eval --native 50           # + Telugu-script mode on 50 public-dataset pairs
+    python -m eval.run_eval --limit 20            # quick run on the first 20 rows
+    python -m eval.run_eval --model qwen/qwen3.8-27b
 
-Three kinds of metrics (see docs/06-evaluation.md):
-  1. Accuracy  — did the LLM detector correctly say "Telugu" / "not Telugu"?
-                 (the non-Telugu rows in the test set check that we reject them)
-  2. chrF      — automatic overlap score between our translation and a human
-                 reference (character n-grams; 0-100, higher = closer).
-  3. LLM judge — a second LLM call grades meaning preservation from 1 to 5.
+What gets measured (see docs/06-evaluation.md):
+  1. Detection accuracy — does the detector say "Telugu" for every Telglish test row
+                          and "not Telugu" for data/negatives.jsonl (Hindi, Tamil, ...)?
+  2. chrF               — character n-gram overlap between our English and the human
+                          reference (0-100, higher = closer). Cheap, but punishes
+                          correct paraphrases.
+  3. LLM judge          — a second model call grades meaning from 1 to 5. Understands
+                          paraphrases, but can be biased; that's why we report both.
+  4. Telugu-script chrF — for the "Convert to Telugu script" mode.
+
+Only the TEST split is used here. The POOL split feeds the app's examples, so
+scoring on it would be cheating (data leakage).
 """
 
 from __future__ import annotations
@@ -19,8 +27,9 @@ import argparse
 import asyncio
 import json
 import re
+import statistics
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from app import config
@@ -29,10 +38,16 @@ from app.llm import LLMError, complete_json, stream_chat
 from app.prompts import build_messages
 
 HERE = Path(__file__).resolve().parent
+DATA = HERE.parent / "data"
 
 
-def load_testset(path: Path) -> list[dict]:
+def load_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def load_test_rows(path: Path = DATA / "telglish.jsonl") -> list[dict]:
+    """Test split only, minus anything a reviewer rejected."""
+    return [r for r in load_jsonl(path) if r["split"] == "test" and r["status"] != "rejected"]
 
 
 # ---------------------------------------------------------------- chrF (no dependencies)
@@ -60,18 +75,38 @@ def chrf(hypothesis: str, reference: str, max_n: int = 6, beta: float = 2.0) -> 
 
 
 # ---------------------------------------------------------------- LLM helpers
-async def translate(text: str, model: str) -> tuple[str, float]:
+async def with_retry(make_call, tries: int = 4):
+    """Free tiers rate-limit quickly; wait and retry instead of losing the row."""
+    for attempt in range(tries):
+        try:
+            return await make_call()
+        except LLMError as exc:
+            if "Rate limit" not in str(exc) or attempt == tries - 1:
+                raise
+            await asyncio.sleep(5 * (attempt + 1))
+
+
+async def run_mode(mode: str, text: str, model: str) -> tuple[str, float]:
     start = time.perf_counter()
-    out = "".join([p async for p in stream_chat(build_messages("translate", text), model)])
+    out = "".join([p async for p in stream_chat(build_messages(mode, text), model)])
     return out.strip(), time.perf_counter() - start
 
 
-JUDGE_PROMPT = """You are grading a translation from romanized, code-mixed Telugu (Telglish) into English.
+JUDGE_PROMPT = """You are a strict grader of translations from romanized, code-mixed Telugu (Telglish) into English.
+The reference translation was checked by a native speaker: treat it as the correct meaning.
+
 Source: {src}
 Reference translation: {ref}
 Candidate translation: {hyp}
-Score the candidate from 1 (wrong meaning) to 5 (perfect meaning and natural English).
-Return JSON: {{"score": <1-5>, "reason": "<short>"}}"""
+
+Compare the candidate with the REFERENCE, idea by idea: who does what, to whom, when, negation, and tense.
+- 5: same meaning as the reference (wording may differ; a correct paraphrase is a 5)
+- 4: same meaning, with a small nuance lost (tone, politeness, a minor detail)
+- 3: mostly right, but one detail is wrong or missing
+- 2: a key action, person, place or fact differs (e.g. "sent" vs "received", "my brother" vs
+     "your brother", "at the station" vs "at home", "teach me" vs "learn")
+- 1: unrelated or opposite meaning
+Do not reward fluency if the meaning differs. Return JSON: {{"score": <1-5>, "reason": "<short>"}}"""
 
 
 async def judge(src: str, ref: str, hyp: str, model: str) -> dict:
@@ -79,74 +114,140 @@ async def judge(src: str, ref: str, hyp: str, model: str) -> dict:
     return await complete_json(msg, model)
 
 
+def mean(xs: list[float]) -> float | None:
+    return round(statistics.mean(xs), 2) if xs else None
+
+
+# ---------------------------------------------------------------- the three evaluations
+async def eval_detection(rows: list[dict], negatives: list[dict]) -> dict:
+    print(f"\n1) Language detection with {config.DETECT_MODEL} "
+          f"({len(rows)} Telugu + {len(negatives)} non-Telugu rows)")
+    items = [(r, True) for r in rows] + [(n, False) for n in negatives]
+    correct, misses = 0, []
+    for row, expected in items:
+        try:
+            det = await with_retry(lambda: detect(row["text"]))
+        except LLMError as exc:
+            print(f"  {row['id']}: ERROR {exc}")
+            continue
+        row["detected"] = det.label
+        if det.is_telugu == expected:
+            correct += 1
+        else:
+            misses.append(row)
+        await asyncio.sleep(0.3)
+    acc = correct / len(items)
+    print(f"   accuracy: {correct}/{len(items)} = {acc:.0%}")
+    for m in misses:
+        print(f"   ✗ {m['id']}: got {m['detected']}  «{m['text']}»")
+    return {"accuracy": round(acc, 3), "n": len(items), "misses": [m["id"] for m in misses]}
+
+
+async def eval_translation(rows: list[dict], model: str, use_judge: bool) -> dict:
+    print(f"\n2) Translation with {model} ({len(rows)} test rows)")
+    for r in rows:
+        try:
+            hyp, secs = await with_retry(lambda: run_mode("translate", r["text"], model))
+        except LLMError as exc:
+            print(f"   {r['id']}: ERROR {exc}")
+            continue
+        r.update(hypothesis=hyp, seconds=round(secs, 2), chrf=round(chrf(hyp, r["reference"]), 1))
+        if use_judge:
+            try:
+                j = await with_retry(lambda: judge(r["text"], r["reference"], hyp, model))
+                r.update(judge_score=j.get("score"), judge_reason=j.get("reason"))
+            except LLMError as exc:
+                r["judge_error"] = str(exc)
+        flag = "  ⚠" if isinstance(r.get("judge_score"), (int, float)) and r["judge_score"] <= 3 else ""
+        print(f"   {r['id']:9} chrF={r['chrf']:5.1f}"
+              f"{'  judge=' + str(r.get('judge_score')) if use_judge else ''}{flag}  → {hyp}")
+        await asyncio.sleep(0.3)
+
+    scored = [r for r in rows if "chrf" in r]
+    judged = [r for r in scored if isinstance(r.get("judge_score"), (int, float))]
+    by_cat: dict[str, dict] = defaultdict(lambda: {"chrf": [], "judge": []})
+    for r in scored:
+        by_cat[r["category"]]["chrf"].append(r["chrf"])
+        if r in judged:
+            by_cat[r["category"]]["judge"].append(r["judge_score"])
+    summary = {
+        "n": len(scored),
+        "chrf": mean([r["chrf"] for r in scored]),
+        "judge": mean([r["judge_score"] for r in judged]),
+        # "Correct" = the judge gave 4 or 5: meaning preserved.
+        "judge_correct_rate": round(sum(r["judge_score"] >= 4 for r in judged) / len(judged), 3) if judged else None,
+        "latency_s": mean([r["seconds"] for r in scored]),
+        "by_category": {c: {"chrf": mean(v["chrf"]), "judge": mean(v["judge"]), "n": len(v["chrf"])}
+                        for c, v in sorted(by_cat.items())},
+    }
+    print(f"\n   average chrF: {summary['chrf']}   average latency: {summary['latency_s']} s")
+    if judged:
+        print(f"   average judge: {summary['judge']} / 5   correct (judge ≥ 4): {summary['judge_correct_rate']:.0%}")
+    print("   by category:")
+    for c, v in summary["by_category"].items():
+        print(f"     {c:18} chrF={v['chrf']:5.1f}" + (f"  judge={v['judge']}" if v["judge"] is not None else ""))
+    return summary
+
+
+async def eval_native(n: int, model: str) -> dict:
+    from .native_sample import load_native_sample  # imported lazily: it downloads data
+
+    pairs = load_native_sample(n)
+    print(f"\n3) Telugu-script mode with {model} ({len(pairs)} public-dataset pairs)")
+    scores = []
+    for p in pairs:
+        try:
+            out, _ = await with_retry(lambda: run_mode("native", p["input"], model))
+        except LLMError as exc:
+            print(f"   {p['id']}: ERROR {exc}")
+            continue
+        telugu = out.split("\n")[0].strip()          # first line is the script, then "— English"
+        score = round(chrf(telugu, p["reference"]), 1)
+        scores.append(score)
+        p.update(output=telugu, chrf=score)
+        print(f"   chrF={score:5.1f}  {p['input']}  →  {telugu}")
+        await asyncio.sleep(0.3)
+    print(f"   average Telugu-script chrF: {mean(scores)}")
+    return {"n": len(scores), "chrf": mean(scores), "rows": pairs}
+
+
 # ---------------------------------------------------------------- main
 async def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--testset", default=str(HERE / "testset.jsonl"))
-    ap.add_argument("--llm", action="store_true", help="also run translations through the LLM")
-    ap.add_argument("--judge", action="store_true", help="also score with LLM-as-a-judge")
+    ap = argparse.ArgumentParser(description="Evaluate Bhashify on the held-out test split")
     ap.add_argument("--model", default=config.DEFAULT_MODEL)
+    ap.add_argument("--judge", action="store_true", help="also score with LLM-as-a-judge")
+    ap.add_argument("--native", type=int, default=0, metavar="N", help="also test Telugu-script mode on N pairs")
+    ap.add_argument("--limit", type=int, default=0, help="only use the first N test rows (quick runs)")
+    ap.add_argument("--skip-detection", action="store_true")
     args = ap.parse_args()
 
-    rows = load_testset(Path(args.testset))
-    results = [dict(row) for row in rows]
-
-    if not args.llm or config.DEMO_MODE:
-        print("Nothing to evaluate offline: detection and translation both use the LLM.")
-        print("Run with --llm, with a real API key in .env.")
+    if config.DEMO_MODE:
+        print("Demo mode (no API key): nothing to evaluate. Add GROQ_API_KEY to .env.")
         return
 
-    # 1) Detection: Telugu or not? Non-Telugu rows should come back is_telugu=false.
-    print(f"\nDetecting language for {len(rows)} sentences with {config.DETECT_MODEL} …")
-    correct = 0
-    for r in results:
-        try:
-            det = await detect(r["input"])
-        except LLMError as exc:
-            print(f"  {r['id']}: ERROR {exc}")
-            continue
-        r.update(detected=det.label, detect_ok=det.is_telugu == (r["language"] == "Telugu"))
-        correct += r["detect_ok"]
-        await asyncio.sleep(0.3)  # be gentle with free-tier rate limits
-    print(f"Telugu / not-Telugu detection: {correct}/{len(rows)} = {correct / len(rows):.0%}")
-    for r in results:
-        if r.get("detect_ok") is False:
-            print(f"  ✗ {r['id']}: expected {r['language']}, got {r['detected']}  «{r['input']}»")
+    rows = load_test_rows()
+    negatives = load_jsonl(DATA / "negatives.jsonl")
+    if args.limit:
+        rows, negatives = rows[: args.limit], negatives[: max(3, args.limit // 5)]
+    drafts = sum(r["status"] == "draft" for r in rows)
+    if drafts:
+        print(f"⚠ {drafts}/{len(rows)} test references are unreviewed drafts. "
+              f"Scores are provisional until a native speaker reviews them (tools/review_app.py).")
 
-    # 2) Translation quality: Telugu rows only (that's all the app translates).
-    telugu = [r for r in results if r["language"] == "Telugu"]
-    if telugu:
-        print(f"\nTranslating {len(telugu)} Telugu sentences with {args.model} …")
-        for r in telugu:
-            try:
-                hyp, secs = await translate(r["input"], args.model)
-            except LLMError as exc:
-                print(f"  {r['id']}: ERROR {exc}")
-                continue
-            r.update(hypothesis=hyp, seconds=round(secs, 2), chrf=round(chrf(hyp, r["reference"]), 1))
-            if args.judge:
-                try:
-                    j = await judge(r["input"], r["reference"], hyp, args.model)
-                    r.update(judge_score=j.get("score"), judge_reason=j.get("reason"))
-                except LLMError as exc:
-                    r["judge_error"] = str(exc)
-            print(f"  {r['id']:6} chrF={r['chrf']:5.1f} "
-                  f"{'judge=' + str(r.get('judge_score')) if args.judge else ''}  → {hyp}")
-            await asyncio.sleep(0.3)  # be gentle with free-tier rate limits
-
-        scored = [r for r in results if "chrf" in r]
-        if scored:
-            print(f"\nAverage chrF: {sum(r['chrf'] for r in scored) / len(scored):.1f}")
-            print(f"Average latency: {sum(r['seconds'] for r in scored) / len(scored):.2f}s")
-            js = [r["judge_score"] for r in scored if isinstance(r.get("judge_score"), (int, float))]
-            if js:
-                print(f"Average judge score: {sum(js) / len(js):.2f} / 5")
+    report: dict = {"model": args.model, "detect_model": config.DETECT_MODEL,
+                    "reasoning_effort": config.REASONING_EFFORT, "unreviewed_drafts": drafts,
+                    "date": time.strftime("%Y-%m-%d %H:%M")}
+    if not args.skip_detection:
+        report["detection"] = await eval_detection(rows, negatives)
+    report["translation"] = await eval_translation(rows, args.model, args.judge)
+    if args.native:
+        report["native"] = await eval_native(args.native, args.model)
+    report["rows"] = rows
 
     out_dir = HERE / "results"
     out_dir.mkdir(exist_ok=True)
-    safe_model = args.model.replace("/", "_")
-    out = out_dir / f"results_{safe_model}_{time.strftime('%Y%m%d-%H%M%S')}.json"
-    out.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    out = out_dir / f"results_{args.model.replace('/', '_')}_{time.strftime('%Y%m%d-%H%M%S')}.json"
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nSaved detailed results to {out.relative_to(HERE.parent)}")
 
 

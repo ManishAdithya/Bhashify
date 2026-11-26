@@ -20,8 +20,9 @@ Bhashify uses a large language model (LLM) plus a Telugu-specific prompt to hand
 - **Structured insights** as JSON: intent, sentiment, urgency, entities, suggested reply
 - **Multi-turn chat memory**
 - **Any OpenAI-compatible provider:** GPT-OSS-120B on Groq by default, or a local model via Ollama
-- **Evaluation script:** detection accuracy, chrF translation score, LLM-as-a-judge
-- **Offline demo mode** and **15 automated tests**, so it runs without an API key
+- **Hand-checked Telglish dataset:** 300 sentences across 20 categories and 3 dialects, split into an example pool and a held-out test set, with a leakage check ([data/README.md](data/README.md))
+- **Evaluation script:** detection accuracy, chrF, a strict LLM-as-a-judge, per-category scores, and Telugu-script accuracy on a public dataset
+- **Offline demo mode** and **23 automated tests**, so it runs without an API key
 - **Dockerfile** for deployment
 
 ## Quick start
@@ -65,7 +66,7 @@ pytest -q
 ```
 
 ```bash
-python -m eval.run_eval --llm --judge
+python -m eval.run_eval --judge --native 50
 ```
 
 ```bash
@@ -101,7 +102,9 @@ Running detection in parallel means the language label costs no extra waiting ti
 │   └── main.py       # FastAPI server + SSE streaming endpoint
 ├── static/           # web UI (plain HTML/CSS/JS, no framework)
 ├── cli.py            # terminal chat
-├── eval/             # test set + evaluation script
+├── data/             # Telglish dataset: example pool + held-out test set
+├── eval/             # evaluation script (detection, chrF, LLM judge, Telugu script)
+├── tools/            # local review tool for the dataset
 ├── tests/            # pytest tests (run offline)
 └── docs/             # learning notes
 ```

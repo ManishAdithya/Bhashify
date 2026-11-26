@@ -1,0 +1,18 @@
+{"id": "neg-01", "language": "Hindi", "text": "bhai mera refund kab milega, ek hafta ho gaya", "reference": "Bro, when will I get my refund? It's been a week."}
+{"id": "neg-02", "language": "Hindi", "text": "kal meeting kitne baje hai", "reference": "What time is the meeting tomorrow?"}
+{"id": "neg-03", "language": "Hindi", "text": "yaar ye app bahut slow chal raha hai", "reference": "Man, this app is running very slowly."}
+{"id": "neg-04", "language": "Hindi", "text": "mujhe apna order cancel karna hai", "reference": "I want to cancel my order."}
+{"id": "neg-05", "language": "Hindi", "text": "scene kya hai aaj raat ka", "reference": "What's the plan for tonight?"}
+{"id": "neg-06", "language": "Tamil", "text": "enakku konjam help venum", "reference": "I need a little help."}
+{"id": "neg-07", "language": "Tamil", "text": "order innum varala, eppo varum", "reference": "The order still hasn't come, when will it come?"}
+{"id": "neg-08", "language": "Tamil", "text": "saapteengala?", "reference": "Have you eaten?"}
+{"id": "neg-09", "language": "Tamil", "text": "naalaiku leave venum, udambu sari illa", "reference": "I need leave tomorrow, I'm not well."}
+{"id": "neg-10", "language": "Kannada", "text": "neevu elli iddira", "reference": "Where are you?"}
+{"id": "neg-11", "language": "Kannada", "text": "naanu naale barthini", "reference": "I'll come tomorrow."}
+{"id": "neg-12", "language": "Kannada", "text": "oota aayta?", "reference": "Have you eaten?"}
+{"id": "neg-13", "language": "Malayalam", "text": "njan innu varilla, sukham illa", "reference": "I won't come today, I'm not well."}
+{"id": "neg-14", "language": "Malayalam", "text": "ningal evide aanu", "reference": "Where are you?"}
+{"id": "neg-15", "language": "Bengali", "text": "ami kal office jabo na, shorir ta bhalo nei", "reference": "I won't go to the office tomorrow, I'm not feeling well."}
+{"id": "neg-16", "language": "Marathi", "text": "mala he kasa karaycha te sanga", "reference": "Tell me how to do this."}
+{"id": "neg-17", "language": "English", "text": "please cancel my order", "reference": "Please cancel my order."}
+{"id": "neg-18", "language": "English", "text": "where is my refund, its been 10 days", "reference": "Where is my refund? It's been 10 days."}

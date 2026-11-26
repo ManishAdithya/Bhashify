@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dataset review</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --text: #1d1d1b; --muted: #6b6a66; --line: #e2e0da;
+    --accent: #e8772e; --ok: #2f8f4e; --fix: #2f6fb0; --bad: #c0392b; --chip: #efede8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --card: #201f1d; --text: #ecebe7; --muted: #9a9892; --line: #34332f;
+      --accent: #f08a45; --ok: #4cb36c; --fix: #5b9be0; --bad: #e0675a; --chip: #2b2a27; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .bar { height: 8px; background: var(--chip); border-radius: 99px; overflow: hidden; margin: 12px 0 4px; }
+  .bar > div { height: 100%; background: var(--ok); width: 0; transition: width .2s; }
+  .counts { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  .counts b { color: var(--text); }
+  .tabs { display: flex; gap: 8px; margin: 20px 0 12px; }
+  .tabs button { background: var(--chip); color: var(--text); border: 1px solid var(--line); }
+  .tabs button.on { background: var(--text); color: var(--bg); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .chip { background: var(--chip); border-radius: 99px; padding: 2px 10px; font-size: 13px; }
+  .chip.status-ok { background: color-mix(in srgb, var(--ok) 22%, transparent); }
+  .chip.status-fixed { background: color-mix(in srgb, var(--fix) 22%, transparent); }
+  .chip.status-rejected { background: color-mix(in srgb, var(--bad) 22%, transparent); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
+  textarea, input, select { width: 100%; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  textarea.telglish { font-size: 22px; font-weight: 600; }
+  textarea:focus, input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+  .approve { background: var(--ok); color: #fff; }
+  .savefix { background: var(--fix); color: #fff; }
+  .reject { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+  .ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  button:disabled { opacity: .45; cursor: default; }
+  kbd { font: 12px ui-monospace, monospace; background: var(--chip); border: 1px solid var(--line);
+    border-radius: 5px; padding: 1px 5px; }
+  .help { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text);
+    color: var(--bg); padding: 8px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .2s; }
+  .toast.show { opacity: 1; }
+  .done { text-align: center; padding: 40px 10px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Telglish dataset review</h1>
+  <p class="muted">Check each sentence as a native speaker. Is the Telglish natural, and is the English correct?</p>
+  <div class="bar"><div id="progress"></div></div>
+  <div class="counts" id="counts"></div>
+
+  <div class="tabs">
+    <button id="tab-review" class="on">Review</button>
+    <button id="tab-add">Add your own</button>
+  </div>
+
+  <section id="review-view">
+    <div class="card" id="card">
+      <div class="meta" id="meta"></div>
+      <label for="text">Telglish (fix it if nobody would type it this way)</label>
+      <textarea id="text" class="telglish" rows="2"></textarea>
+      <label for="reference">English translation</label>
+      <textarea id="reference" rows="2"></textarea>
+      <label for="dialect">Dialect</label>
+      <select id="dialect">
+        <option value="neutral">neutral</option><option value="telangana">telangana</option>
+        <option value="andhra">andhra</option><option value="rayalaseema">rayalaseema</option>
+      </select>
+      <div class="row">
+        <button class="approve" id="approve">Correct ✓</button>
+        <button class="savefix" id="savefix" disabled>Save fix</button>
+        <button class="reject" id="reject">Reject</button>
+        <span style="flex:1"></span>
+        <button class="ghost" id="prev">← Back</button>
+        <button class="ghost" id="skip">Skip →</button>
+      </div>
+      <p class="help"><kbd>Enter</kbd> approves, or saves your fix if you edited anything ·
+        <kbd>Shift</kbd>+<kbd>Enter</kbd> new line · <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> back / skip</p>
+    </div>
+    <div class="card done" id="done" hidden>
+      <h2>All sentences reviewed 🎉</h2>
+      <p class="muted">Add some of your own real messages next. They make the accuracy score much more honest.</p>
+    </div>
+  </section>
+
+  <section id="add-view" hidden>
+    <div class="card">
+      <p class="muted" style="margin-top:0">Add real messages you or your friends actually typed (remove names and
+        numbers). They go into the <b>test</b> set.</p>
+      <form id="add-form">
+        <label for="new-text">Telglish message</label>
+        <textarea id="new-text" class="telglish" rows="2" required></textarea>
+        <label for="new-ref">English translation</label>
+        <textarea id="new-ref" rows="2" required></textarea>
+        <label for="new-dialect">Dialect</label>
+        <select id="new-dialect">
+          <option value="neutral">neutral</option><option value="telangana">telangana</option>
+          <option value="andhra">andhra</option><option value="rayalaseema">rayalaseema</option>
+        </select>
+        <div class="row"><button class="approve" type="submit">Add sentence</button></div>
+      </form>
+      <p class="muted" id="added-count"></p>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let rows = [], idx = 0, original = null;
+
+function toast(msg) {
+  $("toast").textContent = msg; $("toast").classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => $("toast").classList.remove("show"), 1400);
+}
+
+function renderCounts() {
+  const c = { draft: 0, ok: 0, fixed: 0, rejected: 0 };
+  rows.forEach((r) => c[r.status] = (c[r.status] || 0) + 1);
+  const reviewed = rows.length - c.draft;
+  $("progress").style.width = `${(100 * reviewed / rows.length).toFixed(1)}%`;
+  $("counts").innerHTML = `<span><b>${reviewed}</b> / ${rows.length} reviewed</span>
+    <span>✓ ${c.ok} correct</span><span>✎ ${c.fixed} fixed</span><span>✗ ${c.rejected} rejected</span>
+    <span>${rows.filter((r) => r.source === "user").length} added by you</span>`;
+  const added = rows.filter((r) => r.source === "user").length;
+  $("added-count").textContent = `You've added ${added} sentence${added === 1 ? "" : "s"} so far.`;
+}
+
+function nextDraft(from) {
+  for (let k = 0; k < rows.length; k++) {
+    const j = (from + k) % rows.length;
+    if (rows[j].status === "draft") return j;
+  }
+  return -1;
+}
+
+function show(i) {
+  if (i < 0) { $("card").hidden = true; $("done").hidden = false; return; }
+  $("card").hidden = false; $("done").hidden = true;
+  idx = i;
+  const r = rows[i];
+  original = { text: r.text, reference: r.reference, dialect: r.dialect };
+  $("meta").innerHTML = `<span class="chip">${r.id}</span><span class="chip">${r.category.replace("_", " ")}</span>
+    <span class="chip">${r.split === "test" ? "test set" : "example pool"}</span>
+    <span class="chip status-${r.status}">${r.status}</span>`;
+  $("text").value = r.text; $("reference").value = r.reference; $("dialect").value = r.dialect;
+  updateDirty();
+  $("reference").focus();
+  $("reference").setSelectionRange($("reference").value.length, $("reference").value.length);
+}
+
+function edited() {
+  return $("text").value.trim() !== original.text || $("reference").value.trim() !== original.reference
+    || $("dialect").value !== original.dialect;
+}
+function updateDirty() { $("savefix").disabled = !edited(); $("approve").disabled = edited(); }
+
+// While a save is in flight, the form is locked: otherwise fast typing after Enter would
+// edit the sentence that is still on screen (the previous one) instead of the next one.
+let saving = false;
+function lockForm(on) {
+  saving = on;
+  ["text", "reference", "dialect", "approve", "savefix", "reject", "prev", "skip"].forEach((id) => { $(id).disabled = on; });
+  if (!on) updateDirty();
+}
+
+async function submit(status) {
+  if (saving) return;
+  const i = idx, id = rows[i].id;   // remember WHICH row this save is for
+  const body = { status, text: $("text").value.trim(), reference: $("reference").value.trim(), dialect: $("dialect").value };
+  if (!body.text || !body.reference) { toast("Both fields need text"); return; }
+  lockForm(true);
+  try {
+    const res = await fetch(`/api/rows/${encodeURIComponent(id)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    rows[i] = await res.json();
+    toast({ ok: "Marked correct", fixed: "Fix saved", rejected: "Rejected" }[status]);
+    renderCounts();
+    lockForm(false);
+    show(nextDraft(i + 1));
+  } catch (e) {
+    lockForm(false);
+    toast(`Save failed: ${e.message}`);
+  }
+}
+
+$("approve").onclick = () => submit("ok");
+$("savefix").onclick = () => submit("fixed");
+$("reject").onclick = () => submit("rejected");
+$("prev").onclick = () => show((idx - 1 + rows.length) % rows.length);
+$("skip").onclick = () => show((idx + 1) % rows.length);
+["text", "reference", "dialect"].forEach((id) => $(id).addEventListener("input", updateDirty));
+
+document.addEventListener("keydown", (e) => {
+  if ($("review-view").hidden || $("card").hidden) return;
+  if (saving) { e.preventDefault(); return; }
+  if (e.key === "Enter" && !e.shiftKey && e.target.tagName !== "BUTTON") {
+    e.preventDefault(); submit(edited() ? "fixed" : "ok");
+  } else if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); $("prev").click(); }
+  else if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); $("skip").click(); }
+});
+
+function tab(name) {
+  $("tab-review").classList.toggle("on", name === "review");
+  $("tab-add").classList.toggle("on", name === "add");
+  $("review-view").hidden = name !== "review";
+  $("add-view").hidden = name !== "add";
+  if (name === "add") $("new-text").focus();
+}
+$("tab-review").onclick = () => tab("review");
+$("tab-add").onclick = () => tab("add");
+
+$("add-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = { text: $("new-text").value.trim(), reference: $("new-ref").value.trim(), dialect: $("new-dialect").value };
+  try {
+    const res = await fetch("/api/rows", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+    rows.push(await res.json());
+    $("new-text").value = ""; $("new-ref").value = ""; $("new-text").focus();
+    renderCounts(); toast("Added to the test set");
+  } catch (err) { toast(`Couldn't add: ${err.message}`); }
+};
+
+(async () => {
+  rows = await (await fetch("/api/rows")).json();
+  renderCounts();
+  show(nextDraft(0));
+})();
+</script>
+</body>
+</html>
