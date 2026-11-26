@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AIRomanizer</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">अ→A</span>
+      <div>
+        <h1>AIRomanizer</h1>
+        <p class="tagline">Understands Telglish, Hinglish, Tanglish &amp; more — typed the way India actually types.</p>
+      </div>
+    </div>
+    <span id="status" class="pill">connecting…</span>
+  </header>
+
+  <main class="layout">
+    <section class="chat-col">
+      <div class="controls">
+        <label>Mode
+          <select id="mode"></select>
+        </label>
+        <label>Model
+          <select id="model"></select>
+        </label>
+        <button id="clear" class="ghost" title="Start a new conversation">New chat</button>
+      </div>
+      <p id="mode-desc" class="hint"></p>
+
+      <div id="messages" class="messages" aria-live="polite">
+        <div class="empty">
+          <p>Type something like <em>“nenu ninna order chesanu kani inka raledu”</em> or tap an example below.</p>
+        </div>
+      </div>
+
+      <div class="examples" id="examples"></div>
+
+      <form id="form" class="composer">
+        <textarea id="input" rows="2" placeholder="Type in romanized Telugu, Hindi, Tamil… (Enter to send, Shift+Enter for new line)" maxlength="1500"></textarea>
+        <button id="send" type="submit">Send</button>
+      </form>
+      <div id="live-detect" class="hint"></div>
+    </section>
+
+    <aside class="side-col">
+      <div class="card">
+        <h2>Insights</h2>
+        <p class="hint">Structured analysis of your last message (intent, sentiment, entities) — the kind of output a support dashboard would use.</p>
+        <button id="analyze" class="ghost" disabled>Analyze last message</button>
+        <div id="analysis"></div>
+      </div>
+      <div class="card">
+        <h2>Performance</h2>
+        <dl class="stats">
+          <dt>Time to first token</dt><dd id="s-ttft">–</dd>
+          <dt>Total time</dt><dd id="s-total">–</dd>
+          <dt>Chunks / sec</dt><dd id="s-rate">–</dd>
+          <dt>Detected (rule-based)</dt><dd id="s-lang">–</dd>
+        </dl>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
