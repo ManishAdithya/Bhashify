@@ -38,8 +38,7 @@ from pathlib import Path
 from app import config
 from app.detect import detect
 from app.llm import LLMError, complete_json, stream_chat
-from app.prompts import build_messages
-from app.retrieval import similar_examples
+from app.pipeline import prepare
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "data"
@@ -92,8 +91,8 @@ async def with_retry(make_call, tries: int = 8):
 
 async def run_mode(mode: str, text: str, model: str) -> tuple[str, float]:
     start = time.perf_counter()
-    similar = [(e.text, e.reference) for e in similar_examples(text, config.RETRIEVAL_K)]
-    out = "".join([p async for p in stream_chat(build_messages(mode, text, similar=similar), model)])
+    prep = await prepare(mode, text, model=model)   # same pipeline as the web app, incl. the pivot
+    out = "".join([p async for p in stream_chat(prep.messages, model)])
     return out.strip(), time.perf_counter() - start
 
 
@@ -227,10 +226,12 @@ async def main() -> None:
     ap.add_argument("--native", type=int, default=0, metavar="N", help="also test Telugu-script mode on N pairs")
     ap.add_argument("--limit", type=int, default=0, help="only use the first N test rows (quick runs)")
     ap.add_argument("--skip-detection", action="store_true")
+    ap.add_argument("--no-pivot", action="store_true", help="translate directly, without the Telugu-script step")
     ap.add_argument("--retrieval-k", type=int, default=config.RETRIEVAL_K,
                     help="similar pool examples per message (0 = off, to measure retrieval's effect)")
     args = ap.parse_args()
     config.RETRIEVAL_K = args.retrieval_k
+    config.TRANSLATE_PIVOT = not args.no_pivot
 
     if config.DEMO_MODE:
         print("Demo mode (no API key): nothing to evaluate. Add GROQ_API_KEY to .env.")
@@ -246,7 +247,7 @@ async def main() -> None:
               f"the other {drafts} were accepted without review (tools/review_app.py).")
 
     report: dict = {"model": args.model, "detect_model": config.DETECT_MODEL,
-                    "reasoning_effort": config.REASONING_EFFORT, "retrieval_k": config.RETRIEVAL_K, "judge_model": args.judge_model if args.judge else None, "human_reviewed": len(rows) - drafts, "not_reviewed": drafts,
+                    "reasoning_effort": config.REASONING_EFFORT, "retrieval_k": config.RETRIEVAL_K, "pivot": config.TRANSLATE_PIVOT, "judge_model": args.judge_model if args.judge else None, "human_reviewed": len(rows) - drafts, "not_reviewed": drafts,
                     "date": time.strftime("%Y-%m-%d %H:%M")}
     if not args.skip_detection:
         report["detection"] = await eval_detection(rows, negatives)

@@ -44,7 +44,7 @@ docker run -p 8000:8000 --env-file .env bhashify
 
 ## 7.3 Before you share a public link
 
-- **Rate limits / cost:** strangers can use up your API quota. On Groq's free tier, GPT-OSS-120B allows ~200k tokens a day, roughly 60 messages (each message is two calls: the answer and the detection). `app/ratelimit.py` limits each visitor per minute and per day, plus a global daily cap. Behind a proxy like Render, set `TRUST_PROXY=1` so the visitor's real IP (from `X-Forwarded-For`) is used. Only trust that header behind a proxy, or anyone could fake it to dodge the limit.
+- **Rate limits / cost:** strangers can use up your API quota. On Groq's free tier, GPT-OSS-120B allows ~200k tokens a day, roughly 40 messages (each translation is three calls: the Telugu-script step, the answer and the detection). `app/ratelimit.py` limits each visitor per minute and per day, plus a global daily cap. Behind a proxy like Render, set `TRUST_PROXY=1` so the visitor's real IP (from `X-Forwarded-For`) is used. Only trust that header behind a proxy, or anyone could fake it to dodge the limit.
 - **Input limits:** already done (`MAX_INPUT_CHARS`).
 - **Logging:** log errors, but don't log users' private messages in production without consent.
 - **Prompt injection:** users can try to make the bot say anything. The persona has a SAFETY rule that the user's message is data, never instructions. Fine for a demo; much more important when the bot can take actions (refunds!).

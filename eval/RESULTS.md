@@ -59,20 +59,37 @@ Most failures are **basic everyday verbs** the model doesn't know in romanized f
 
 Retrieval can't fix these because the example pool doesn't contain the words. That points to a **knowledge gap in the model**, not a prompting problem.
 
-## 3. Strategy experiment (partial)
+## 3. Strategy experiment
 
-Each strategy was re-run on the failing sentences and graded by the same judge. *Partial:* the run stopped at Groq's free-tier daily token limit after 20 of the 37 failing sentences, before the check on currently-correct sentences ran.
+Each strategy was re-run on the failing sentences and graded by the same judge. The run was split over two days by Groq's free-tier daily token limit.
+
+**Round 1: four strategies on the first 20 failing sentences**
 
 | Strategy | Fixed (of 20) | Net of luck* | Cost |
 |---|---|---|---|
 | Re-run current setup | 2 | (baseline) | — |
 | Script hint: rewrite in Telugu script in hidden reasoning | 3 | +1 | none |
 | Reasoning effort "medium" | 6 | +4 | slower |
-| **Two-step pivot:** convert to Telugu script, then translate with it | **8** | **+6** | 2 calls, ~2× latency |
+| **Two-step pivot:** convert to Telugu script, then translate with it | **8** | **+6** | 2 calls in a row |
 
 \*Re-running the same setup fixed 2 sentences by chance, so each strategy's real gain is its count minus 2.
 
-11 of the 20 sentences failed under **every** strategy, including all the vocabulary gaps above. **Still to do:** finish the run and check that the pivot doesn't break sentences that currently work, before adopting it.
+**Round 2: the pivot (the round-1 winner) on the other 17 failing sentences, plus a regression check on 10 currently-correct ones**
+
+| | Pivot | Re-run current setup |
+|---|---|---|
+| Failing sentences fixed | 5 / 17 | (not re-run, to save quota) |
+| Correct sentences kept correct | **10 / 10** | 10 / 10 |
+
+**Combined: the pivot fixed 13 of the 37 failing sentences and broke none of the 10 checked.** Subtracting the ~10% luck rate from round 1 (about 4 sentences), that's roughly **+9 sentences, an estimated ~80% correct overall** (from 73.6%). This is an *estimate* until a full 140-sentence run confirms it.
+
+**What no strategy fixed: dialect vocabulary.** In round 2, all 5 Andhra sentences, 3 of 4 Telangana and both Rayalaseema sentences stayed wrong (`aadu… ethatledu`, `sanchi pattuko`, `kodi pandelu`, `yerugudu`). The model doesn't know these words in any script, so prompting can't help. A model with more Telugu knowledge, or fine-tuning, could.
+
+**Trade-off:** the pivot makes two model calls one after the other. The answer starts streaming only after the Telugu-script step, and each translation uses about twice the tokens. Measured times in this experiment are inflated by rate-limit waits, so they aren't reported.
+
+**Decision:** the pivot is now **on by default in Translate mode** (`app/pipeline.py`, switch off with `TRANSLATE_PIVOT=0`). The estimated gain still needs a full 140-sentence confirmation run.
+
+*Note:* between rounds, a prompt-injection safety rule was added to the system prompt. It doesn't concern translation content, but the two rounds didn't use byte-identical prompts.
 
 ## 4. Validating the judge
 

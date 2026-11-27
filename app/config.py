@@ -55,6 +55,10 @@ REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT", "low")
 # (see app/retrieval.py). 0 turns retrieval off — handy for measuring its effect.
 RETRIEVAL_K = int(os.getenv("RETRIEVAL_K", "4"))
 
+# Translate mode: write the message in Telugu script first, then translate (see
+# app/pipeline.py). Fixed ~1 in 3 failing translations in our tests; costs one extra call.
+TRANSLATE_PIVOT = os.getenv("TRANSLATE_PIVOT", "1") == "1"
+
 # --- Generation settings ----------------------------------------------------
 # Temperature controls randomness. Translation should be faithful, so keep it low.
 TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.3"))
@@ -68,8 +72,8 @@ MAX_HISTORY_TURNS = int(os.getenv("MAX_HISTORY_TURNS", "6"))
 # See app/ratelimit.py. Defaults suit Groq's free tier; raise them on a paid plan.
 RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "1") == "1"
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "6"))
-RATE_LIMIT_PER_DAY = int(os.getenv("RATE_LIMIT_PER_DAY", "30"))
-GLOBAL_DAILY_LIMIT = int(os.getenv("GLOBAL_DAILY_LIMIT", "60"))
+RATE_LIMIT_PER_DAY = int(os.getenv("RATE_LIMIT_PER_DAY", "20"))
+GLOBAL_DAILY_LIMIT = int(os.getenv("GLOBAL_DAILY_LIMIT", "40"))
 # Set to 1 only behind a hosting proxy (Render, Fly, ...) so the visitor's real IP is used.
 TRUST_PROXY = os.getenv("TRUST_PROXY", "0") == "1"
 

@@ -2,7 +2,7 @@
 
 ## 11.1 The 30-second pitch
 
-> "Most Telugu speakers type Telugu in English letters mixed with English, like 'naa order inka raledhu', with no fixed spelling and three different dialects. Translation tools fail on that. I built Bhashify, a FastAPI app on GPT-OSS-120B that translates and understands this kind of text, streams answers token by token, and detects the language and dialect in parallel. The part I'm proudest of is the evaluation: a 300-sentence dataset reviewed by a native speaker, a held-out test set with automated leakage checks, and a separate judge model. It gets 73.6% of test sentences right, and the error analysis showed most failures are everyday verbs the model doesn't know, which is what I'm working on next."
+> "Most Telugu speakers type Telugu in English letters mixed with English, like 'naa order inka raledhu', with no fixed spelling and three different dialects. Translation tools fail on that. I built Bhashify, a FastAPI app on GPT-OSS-120B that translates and understands this kind of text, streams answers token by token, and detects the language and dialect in parallel. The part I'm proudest of is the evaluation: a 300-sentence dataset reviewed by a native speaker, a held-out test set with automated leakage checks, and a separate judge model. Translating directly it got 73.6% of test sentences right. Error analysis showed most failures were everyday verbs misread in English letters, so I added a step that first writes the message in Telugu script. That fixed about a third of the failures without breaking correct ones, an estimated 80%. What's left is mostly dialect words the model has never learned."
 
 ## 11.2 Demo script (2 minutes)
 

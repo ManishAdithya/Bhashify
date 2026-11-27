@@ -13,14 +13,16 @@ import sys
 from app import config
 from app.detect import safe_detect
 from app.llm import LLMError, stream_chat
-from app.prompts import MODES, build_messages
-from app.retrieval import similar_examples
+from app.pipeline import prepare
+from app.prompts import MODES
 
 
 async def answer(text: str, mode: str, model: str, history: list[dict]) -> str:
     detection = asyncio.create_task(safe_detect(text))  # runs while the answer streams
-    examples = similar_examples(text, config.RETRIEVAL_K)
-    messages = build_messages(mode, text, history, [(e.text, e.reference) for e in examples])
+    prep = await prepare(mode, text, history, model)
+    if prep.telugu_script:
+        print(f"\033[2m{prep.telugu_script}\033[0m")
+    messages = prep.messages
     full = ""
     try:
         async for piece in stream_chat(messages, model):

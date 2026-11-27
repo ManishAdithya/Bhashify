@@ -1,9 +1,10 @@
 """
 Rate limiting — protects the API quota (and your wallet) once the app is public.
 
-Every message costs real tokens: the answer AND the parallel language detection.
-On Groq's free tier GPT-OSS-120B allows ~200k tokens/day, i.e. roughly 60-70
-messages per day for EVERYONE combined. Without limits, one visitor (or a bot)
+Every translation costs real tokens: the Telugu-script step, the answer AND the
+parallel language detection.
+On Groq's free tier GPT-OSS-120B allows ~200k tokens/day, i.e. roughly 40
+translations per day for EVERYONE combined (3 calls each). Without limits, one visitor (or a bot)
 could use it all up in minutes and the demo would break for every recruiter after.
 
 Two layers:

@@ -117,6 +117,14 @@ async function sendMessage(text) {
       if (event === "meta") {
         $("s-lang").textContent = "detecting…";
         state.lastExamples = data.examples || [];
+        if (data.telugu_script) {
+          // The pivot step: the model first wrote the message in Telugu script.
+          const script = document.createElement("div");
+          script.className = "script";
+          script.textContent = data.telugu_script;
+          script.title = "Read as Telugu script first, then translated";
+          botEl.insertBefore(script, body);
+        }
       } else if (event === "detect") {
         // Arrives from a parallel LLM call, somewhere between the tokens.
         $("s-lang").textContent = data.label || "unknown";

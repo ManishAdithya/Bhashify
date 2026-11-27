@@ -8,6 +8,8 @@
 
 > *"naa delivery inka raledhu, tracking lo delivered ani undi"* → **"My delivery still hasn't arrived, even though the tracking says it's delivered."**  ·  detected: *Telglish*
 
+![Bhashify translating "ATM lo card irukkupoyindi, em cheyali?": the model first writes it in Telugu script, then translates it](docs/screenshot.jpg)
+
 ## The problem
 
 Most Telugu speakers type Telugu in Roman script, mixing in English words: `naa order inka raledhu`, `repu exam undi bro`. Spelling is never consistent (`ledu` / `ledhu` / `ledhuu`), and Telangana, coastal Andhra and Rayalaseema use different words. Translation tools expect Telugu script (తెలుగు) and break on this, yet support teams, chatbots and moderation tools in Andhra Pradesh and Telangana all need to understand it.
@@ -18,28 +20,29 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 
 | | |
 |---|---|
-| **Correct meaning** (graded by a separate judge model) | **73.6%** |
+| **Correct meaning** (graded by a separate judge model) | **73.6%** translating directly · **~80% estimated** with the Telugu-script step (now the default; full confirmation run pending) |
 | Telugu-script input | 100% (7/7) |
 | Weakest areas | dialects (Andhra 2.9/5, Telangana 3.0/5) and everyday chat |
-| Average response time | 0.67 s |
+| Time to first word | ~1.6 s with the Telugu-script step (~0.8 s without) |
 
 **What the evaluation found:**
 - **Most errors are vocabulary gaps, not slang.** The model doesn't know common verbs in romanized form: `lechaledu` (woke up) became "fell asleep", `vandutunnav` (cooking) became "bringing".
 - **Retrieving similar examples was neutral overall** (6 sentences fixed, 6 broken), with small gains on dialects. It's kept for those gains.
-- **Converting to Telugu script before translating** fixed the most errors in a first experiment (+6 net of 20 failing sentences). Confirmation is in progress.
+- **Converting to Telugu script before translating** fixed 13 of the 37 failing sentences (~9 after subtracting luck) and broke none of 10 correct ones, an estimated ~80% overall. **It's now on by default in Translate mode**, at the cost of a second model call. Dialect vocabulary stays unfixed by any prompting strategy.
 - **A model grading its own answers overstated accuracy by 30 points** (80% vs 50% in a pilot), so translations are graded by a different model with a strict, meaning-by-meaning prompt.
 
 ## Features
 
 - **5 modes:** translate to English · explain word by word (with dialect) · convert to Telugu script · chat assistant that replies in *your* Telglish style · customer-support agent
 - **LLM language detection, run in parallel** with the answer: Telglish vs. romanized Telugu vs. Telugu script, the dialect, and a polite refusal for other languages (Hindi, Tamil…)
+- **Telugu-script pivot:** in Translate mode the model first writes the message in Telugu script (shown above the answer), then translates it. Fixed about a third of the failing translations
 - **Retrieval of similar examples (RAG):** the 4 closest sentences from a reviewed example pool are added to every prompt
 - **Token-by-token streaming** over Server-Sent Events
 - **Structured insights** as JSON: intent, sentiment, urgency, entities, suggested reply
 - **Rate limiting** per visitor and globally, so a public demo can't drain the API quota
 - **300-sentence Telglish dataset**, LLM-drafted and reviewed by a native speaker, with a local review tool ([data/README.md](data/README.md))
 - **Evaluation pipeline:** detection accuracy, chrF, LLM-as-a-judge, per-category scores, strategy experiments
-- **37 automated tests** (run offline in demo mode), GitHub Actions CI, Docker image, one-click Render deploy
+- **42 automated tests** (run offline in demo mode), GitHub Actions CI, Docker image, one-click Render deploy
 
 ## How it works
 
@@ -48,13 +51,14 @@ Browser ──POST /api/translate/stream──▶ FastAPI
                                           │ 1. rate limit (per visitor + global)
                                           │ 2. retrieve the 4 most similar pool sentences
                                           │    (character n-gram TF-IDF, <1 ms)
-                                          │ 3. build prompt: Telugu rules (dialects, spelling,
+                                          │ 3. Translate mode: ask the model to write the
+                                          │    message in Telugu script first (the "pivot")
+                                          │ 4. build prompt: Telugu rules (dialects, spelling,
                                           │    slang) + fixed examples + retrieved examples
-                                          │    + chat history + message
-                                          │ 4. start TWO model calls at the same time:
-                                          │      a) the answer (streamed)
-                                          │      b) language detection (JSON)
-   ◀── event: meta (retrieved examples) ──┤
+                                          │    + Telugu script + chat history + message
+                                          │ 5. stream the answer; language detection runs
+                                          │    in parallel the whole time (JSON)
+   ◀── event: meta (examples, script) ────┤
    ◀── event: token "What" ───────────────┤ ◀── tokens from GPT-OSS-120B on Groq
    ◀── event: detect "Telglish · Telangana"┤ ◀── arrives between tokens, whenever ready
    ◀── event: token " are" ───────────────┤
@@ -70,13 +74,15 @@ Browser ──POST /api/translate/stream──▶ FastAPI
 | **Character n-gram TF-IDF for retrieval**, not neural embeddings | It handles spelling variants (`ledhu` ≈ `ledu`), is instant, and needs no model download. Embeddings become worthwhile once the pool is much larger. |
 | **A held-out test split with automated leakage checks** | Tests fail if any test sentence appears in the example pool or in a prompt. Leakage was caught (and fixed) several times during development. |
 | **A different model as judge** (Qwen grades GPT-OSS) | Avoids self-preference bias, which inflated scores by 30 points in a pilot. |
+| **Write it in Telugu script first** (translate mode) | Error analysis showed most mistakes were everyday verbs misread in English letters. Models know Telugu script far better, so a first step writes it out. It fixed 13 of 37 failing sentences and broke none of 10 correct ones. If that step fails, the app translates directly instead of erroring (tested). |
 | **GPT-OSS-120B** as the default model | It handled Telglish slang best in side-by-side tests (Qwen translated `bey` as "girl"). Llama models were retired by the provider mid-project, so the provider-agnostic design paid off. |
 
 ## Limitations
 
 - **73.6% means about 1 in 4 translations loses meaning**, mostly on everyday verbs and dialect words.
 - **The test sentences were LLM-drafted** (then reviewed by a native speaker). They're cleaner than real chat, so the score is an upper bound.
-- **Free-tier API limits:** about 200k tokens/day, enough for roughly 60 messages. The public demo is rate-limited accordingly.
+- **Free-tier API limits:** about 200k tokens/day, and each translation now takes 3 model calls (script, answer, detection), so that's roughly 40 messages a day. The public demo is rate-limited accordingly.
+- **The Telugu-script step adds latency** (~0.8 s before the first word) and doesn't fix dialect words the model has never learned.
 - **One reviewer**, so dialect judgments reflect one native speaker.
 
 ## Run it locally
@@ -150,7 +156,8 @@ On [Render](https://render.com), choose **New → Blueprint**, pick this repo, a
 
 ## Roadmap
 
-- [ ] Finish the Telugu-script pivot experiment and adopt it if it holds up
+- [x] Test a Telugu-script pivot and adopt it (estimated +6 points; see eval/RESULTS.md)
+- [ ] Confirm the pivot with a full 140-sentence run
 - [ ] Add real chat messages to the test set and report their score separately
 - [ ] Compare with a stronger or Indic-specialised model
 - [ ] Fine-tune a small model on Telglish → English pairs and compare it with prompting

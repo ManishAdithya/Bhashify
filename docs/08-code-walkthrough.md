@@ -15,8 +15,7 @@ On Enter, `sendMessage(text)`:
 2. FastAPI parses the JSON into a `TranslateRequest`. Pydantic validates it (non-empty, ≤1500 characters, history shape). Bad input gets a `422` before our code runs.
 3. `mode` and `model` are checked against the allowed lists (`400` if not).
 4. History is trimmed to the last N turns.
-5. **Retrieval:** `similar_examples(text, 4)` finds the closest pool sentences.
-6. `build_messages(...)` builds the prompt.
+5. Inside the stream, `prepare(...)` (`app/pipeline.py`) does **retrieval**, then in Translate mode the **Telugu-script pivot**, then builds the prompt. The CLI and the eval call the same function, so all three behave identically.
 7. We return a `StreamingResponse` wrapping the `event_stream()` async generator. FastAPI starts sending as soon as the generator yields.
 
 ### Step 3: Retrieval (`app/retrieval.py`)
@@ -38,6 +37,14 @@ The message is normalised (`raledhu` → `raledu`), cut into character pieces (`
 ```
 
 Retrieved examples go **last**, closest to the real input, where they influence the model most. In other modes (explain, support…) the output format differs, so retrieved pairs go into the system prompt as a meaning reference instead.
+
+### Step 4b: The Telugu-script pivot (`app/pipeline.py`, Translate mode only)
+
+Before the translation, one extra model call runs in **native** mode and returns `నా డెలివరీ ఇంకా రాలేదు, ట్రాకింగ్ లో డెలివర్డ్ అని ఉంది`. That line is added to the translation's system prompt: *"The same message in Telugu script (auto-generated, may contain mistakes): …"*.
+
+Why: error analysis showed most wrong translations were everyday verbs misread in English letters, and models know Telugu script far better. In the experiment it fixed 13 of 37 failing sentences and broke none of 10 correct ones.
+
+It's skipped when the message is already in Telugu script, in demo mode, and in other modes. If the call fails, `prepare` catches the error and the app translates directly instead. Accuracy degrades a little, but the user still gets an answer (tested in `tests/test_pipeline.py`). The script is sent to the browser in the `meta` event and shown above the answer.
 
 ### Step 5: Two model calls at once (`event_stream` in `main.py`)
 

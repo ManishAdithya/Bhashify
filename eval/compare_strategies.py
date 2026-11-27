@@ -6,6 +6,7 @@ few it got right, to catch regressions) under several strategies, and grades eac
 answer with the separate judge model.
 
     python -m eval.compare_strategies eval/results/<baseline>.json
+    python -m eval.compare_strategies <baseline>.json --strategies pivot --passing-strategies baseline,pivot
 
 Strategies
   baseline     current setup, re-run. Shows how many "fixes" are just luck: the model
@@ -19,15 +20,16 @@ Strategies
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import random
-import sys
+
 import time
 from pathlib import Path
 
 from app import config
-from app.llm import stream_chat
+from app.llm import LLMError, stream_chat
 from app.prompts import build_messages
 from app.retrieval import similar_examples
 
@@ -55,39 +57,59 @@ async def generate(text: str, strategy: str) -> tuple[str, float]:
     return out.strip(), time.perf_counter() - start
 
 
-async def main(baseline_path: str, n_passing: int = 10) -> None:
-    base = json.loads(Path(baseline_path).read_text(encoding="utf-8"))
-    rows = [r for r in base["rows"] if "judge_score" in r]
-    failing = [r for r in rows if r["judge_score"] <= 3]
-    passing = random.Random(0).sample([r for r in rows if r["judge_score"] >= 4], n_passing)
-    strategies = ["baseline", "script_hint", "medium", "pivot"]
-    print(f"{len(failing)} failing + {len(passing)} passing rows × {len(strategies)} strategies "
-          f"(model {config.DEFAULT_MODEL}, judge {JUDGE_MODEL})\n")
-
-    results: dict[str, list[dict]] = {s: [] for s in strategies}
-    for group, items in (("failing", failing), ("passing", passing)):
-        for r in items:
-            line = [f"{r['id']:9}"]
-            for s in strategies:
-                hyp, secs = await with_retry(lambda: generate(r["text"], s))
-                j = await with_retry(lambda: judge(r["text"], r["reference"], hyp, JUDGE_MODEL))
-                score = j.get("score") if isinstance(j.get("score"), (int, float)) else 0
-                results[s].append({"id": r["id"], "group": group, "score": score, "hyp": hyp, "secs": secs})
-                line.append(f"{s}={score}")
-            print("  ".join(line), f"  [{group}] {r['text']}")
-
+def summarize(results: dict[str, list[dict]]) -> None:
     print("\nSummary (correct = judge score ≥ 4):")
-    for s in strategies:
-        f = [x for x in results[s] if x["group"] == "failing"]
-        p = [x for x in results[s] if x["group"] == "passing"]
-        secs = sum(x["secs"] for x in results[s]) / len(results[s])
+    for s, items in results.items():
+        if not items:
+            continue
+        f = [x for x in items if x["group"] == "failing"]
+        p = [x for x in items if x["group"] == "passing"]
+        secs = sum(x["secs"] for x in items) / len(items)
         print(f"  {s:12} fixed {sum(x['score'] >= 4 for x in f):2}/{len(f)} failing   "
               f"kept {sum(x['score'] >= 4 for x in p):2}/{len(p)} passing   avg {secs:.2f}s")
 
-    out = Path(baseline_path).with_name(f"strategies_{time.strftime('%Y%m%d-%H%M%S')}.json")
-    out.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+
+async def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("baseline", help="results JSON from run_eval.py --judge")
+    ap.add_argument("--strategies", default="baseline,script_hint,medium,pivot")
+    ap.add_argument("--passing-strategies", default=None,
+                    help="strategies for the passing rows (default: same as --strategies)")
+    ap.add_argument("--passing", type=int, default=10, help="how many currently-correct rows to re-check")
+    ap.add_argument("--skip", default="", help="comma-separated row ids already done in an earlier run")
+    args = ap.parse_args()
+
+    base = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
+    rows = [r for r in base["rows"] if "judge_score" in r]
+    skip = {s.strip() for s in args.skip.split(",") if s.strip()}
+    failing = [r for r in rows if r["judge_score"] <= 3 and r["id"] not in skip]
+    passing = random.Random(0).sample([r for r in rows if r["judge_score"] >= 4], args.passing)
+    plan = {"failing": args.strategies.split(","),
+            "passing": (args.passing_strategies or args.strategies).split(",")}
+    print(f"{len(failing)} failing rows × {plan['failing']} + {len(passing)} passing rows × {plan['passing']} "
+          f"(model {config.DEFAULT_MODEL}, judge {JUDGE_MODEL})\n")
+
+    out = Path(args.baseline).with_name(f"strategies_{time.strftime('%Y%m%d-%H%M%S')}.json")
+    results: dict[str, list[dict]] = {s: [] for s in dict.fromkeys(plan["failing"] + plan["passing"])}
+    try:
+        for group, items in (("failing", failing), ("passing", passing)):
+            for r in items:
+                line = [f"{r['id']:9}"]
+                for s in plan[group]:
+                    hyp, secs = await with_retry(lambda: generate(r["text"], s))
+                    j = await with_retry(lambda: judge(r["text"], r["reference"], hyp, JUDGE_MODEL))
+                    score = j.get("score") if isinstance(j.get("score"), (int, float)) else 0
+                    results[s].append({"id": r["id"], "group": group, "score": score, "hyp": hyp, "secs": secs})
+                    line.append(f"{s}={score}")
+                print("  ".join(line), f"  [{group}] {r['text']}", flush=True)
+                # Save after every row: a quota error mid-run must not lose what's already done.
+                out.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    except LLMError as exc:
+        print(f"\nStopped early: {exc}")
+
+    summarize(results)
     print(f"\nSaved to {out}")
 
 
 if __name__ == "__main__":
-    asyncio.run(main(sys.argv[1]))
+    asyncio.run(main())
