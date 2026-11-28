@@ -29,11 +29,30 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 - **Most errors are vocabulary gaps, not slang.** The model doesn't know common verbs in romanized form: `lechaledu` (woke up) became "fell asleep", `vandutunnav` (cooking) became "bringing".
 - **Retrieving similar examples was neutral overall** (6 sentences fixed, 6 broken), with small gains on dialects. It's kept for those gains.
 - **Converting to Telugu script before translating** raised accuracy from 73.6% to **77.1%** on the full test set (11 sentences fixed, 6 broken). That's smaller than the ~80% a targeted experiment predicted, and close to run-to-run noise, but it held up. **It's on by default in Translate mode**, at the cost of a second model call. Dialect vocabulary stays unfixed by any prompting strategy.
+- **A different model fixed what prompting couldn't.** Gemini Flash-Lite got all 32 sentences GPT-OSS still fails right, dialect words included. A full 140-sentence comparison is pending.
 - **A model grading its own answers overstated accuracy by 30 points** (80% vs 50% in a pilot), so translations are graded by a different model with a strict, meaning-by-meaning prompt.
+
+## Grounded support agent
+
+Support mode answers customer questions **only from a help centre**, cites every fact, and says *"I don't have that information"* instead of guessing.
+
+> **Customer:** *dabbulu cut ayyayi kani order place avvaledu, malli pay cheyyala?*
+> **Agent:** *…malli ade order ki ventane pay cheyyakandi andi* `kb-08`*. Oka vela order 30 minutes lo confirm avvakapothe, aa amount automatic ga 5 to 7 working days lo mee original payment method ke refund avtundi andi* `kb-08`*.*
+> Sources: **kb-08** Payment deducted but order not placed
+
+The help centre is in **English** and the questions are in **Telglish**, so finding the right article is a cross-lingual problem: `dabbulu cut ayyayi` shares no words with "money debited". Measured on 65 questions (53 answerable, 12 not), with a fictional shop's 28 help articles:
+
+| | |
+|---|---|
+| Right article found first | **96%** with multilingual embeddings · 81% with word matching |
+| Answerable questions answered correctly | **100%** (53/53), every claim supported by an article |
+| Unanswerable questions: said it doesn't know | **92%** (11/12), invented nothing |
+
+The first run found real failure modes: answers cut off by hidden model "thinking", and one invented policy ("we don't ship to the US"). Both are fixed and covered by tests. Details: [eval/RESULTS.md section 7](eval/RESULTS.md). The test questions are drafted and still need a native speaker's review.
 
 ## Features
 
-- **5 modes:** translate to English · explain word by word (with dialect) · convert to Telugu script · chat assistant that replies in *your* Telglish style · customer-support agent
+- **5 modes:** translate to English · explain word by word (with dialect) · convert to Telugu script · chat assistant that replies in *your* Telglish style · **grounded customer-support agent** (below)
 - **LLM language detection, run in parallel** with the answer: Telglish vs. romanized Telugu vs. Telugu script, the dialect, and a polite refusal for other languages (Hindi, Tamil…)
 - **Telugu-script pivot:** in Translate mode the model first writes the message in Telugu script (shown above the answer), then translates it. Fixed about a third of the failing translations
 - **Retrieval of similar examples (RAG):** the 4 closest sentences from a reviewed example pool are added to every prompt
@@ -42,7 +61,7 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 - **Rate limiting** per visitor and globally, so a public demo can't drain the API quota
 - **300-sentence Telglish dataset**, LLM-drafted and reviewed by a native speaker, with a local review tool ([data/README.md](data/README.md))
 - **Evaluation pipeline:** detection accuracy, chrF, LLM-as-a-judge, per-category scores, strategy experiments
-- **46 automated tests** (run offline in demo mode), GitHub Actions CI, Docker image, one-click Render deploy
+- **65 automated tests** (run offline in demo mode), GitHub Actions CI, Docker image, one-click Render deploy
 
 ## How it works
 
@@ -82,6 +101,7 @@ Browser ──POST /api/translate/stream──▶ FastAPI
 - **77% means about 1 in 4–5 translations loses meaning**, mostly on everyday verbs and dialect words.
 - **The test sentences were LLM-drafted** (then reviewed by a native speaker). They're cleaner than real chat, so the score is an upper bound.
 - **Free-tier API limits:** about 200k tokens/day, and each translation now takes 3 model calls (script, answer, detection), so that's roughly 40 messages a day. The public demo is rate-limited accordingly.
+- **The support agent's test questions are LLM-drafted and not yet reviewed**, and lean on English words. Real customer messages would be harder.
 - **The Telugu-script step adds latency** (~0.8 s before the first word) and doesn't fix dialect words the model has never learned.
 - **One reviewer**, so dialect judgments reflect one native speaker.
 
@@ -141,16 +161,18 @@ On [Render](https://render.com), choose **New → Blueprint**, pick this repo, a
 ├── app/
 │   ├── prompts.py    # ★ prompt design: Telugu rules, modes, few-shot examples
 │   ├── retrieval.py  # similar-example search (TF-IDF over character n-grams)
+│   ├── kb.py         # help-centre search: Telglish question → English article
+│   ├── support.py    # reading the agent's citations and "I don't know" replies
 │   ├── detect.py     # LLM language + dialect detection
 │   ├── ratelimit.py  # per-visitor and global rate limits
 │   ├── llm.py        # model calls: streaming, JSON mode, demo mode
 │   ├── main.py       # FastAPI server + SSE streaming endpoint
 │   └── config.py     # settings from environment variables
 ├── static/           # web UI (plain HTML/CSS/JS)
-├── data/             # Telglish dataset: example pool + held-out test set
+├── data/             # Telglish dataset, help-centre articles, support questions
 ├── eval/             # evaluation, strategy experiments, RESULTS.md
 ├── tools/            # local dataset review tool
-├── tests/            # 37 pytest tests (offline)
+├── tests/            # 65 pytest tests (offline)
 └── docs/             # learning notes on every concept used
 ```
 
@@ -159,6 +181,10 @@ On [Render](https://render.com), choose **New → Blueprint**, pick this repo, a
 - [x] Test a Telugu-script pivot and adopt it (+3.5 points on the full test set; see eval/RESULTS.md)
 - [x] Confirm the pivot with a full 140-sentence run (77.1%)
 - [ ] Add real chat messages to the test set and report their score separately
+- [x] Grounded support agent: cross-lingual retrieval, citations, "I don't know" (eval/RESULTS.md section 7)
+- [ ] Review the 65 support questions; add real customer messages
+- [ ] Run the support eval with GPT-OSS too
+- [ ] Full 140-sentence translation run with Gemini Flash-Lite (it fixed 32/32 of GPT-OSS's failures)
 - [ ] Compare with a stronger or Indic-specialised model
 - [ ] Fine-tune a small model on Telglish → English pairs and compare it with prompting
 

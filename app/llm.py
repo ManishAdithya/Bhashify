@@ -27,27 +27,55 @@ class LLMError(Exception):
 
 
 # ---------------------------------------------------------------- real client
-_clients: dict[int, object] = {}
+_clients: dict[tuple[int, str], object] = {}
 
 
-def get_client():
+def is_gemini(model: str | None) -> bool:
+    return bool(model) and model.removeprefix("models/").startswith("gemini")
+
+
+def provider(model: str | None) -> tuple[str, str]:
+    """(base URL, API key) for a model: Gemini models go to Google, the rest to LLM_BASE_URL."""
+    if is_gemini(model):
+        if not config.GEMINI_API_KEY:
+            raise LLMError("Gemini models need GEMINI_API_KEY in your .env file.")
+        return config.GEMINI_BASE_URL, config.GEMINI_API_KEY
+    return config.LLM_BASE_URL, config.LLM_API_KEY
+
+
+def get_client(model: str | None = None):
     """Return an OpenAI-compatible async client, reused across requests.
 
     Reusing one client keeps network connections open (faster). An async client
-    is tied to the event loop it was first used on, so we keep one per loop —
-    otherwise tests/scripts that create new loops fail with "Event loop is closed".
+    is tied to the event loop it was first used on, so we keep one per loop (and
+    per provider) — otherwise tests/scripts that create new loops fail with
+    "Event loop is closed".
     """
-    loop_id = id(asyncio.get_running_loop())
-    if loop_id not in _clients:
+    base_url, api_key = provider(model)
+    key = (id(asyncio.get_running_loop()), base_url)
+    if key not in _clients:
         from openai import AsyncOpenAI
 
-        _clients[loop_id] = AsyncOpenAI(base_url=config.LLM_BASE_URL, api_key=config.LLM_API_KEY)
-    return _clients[loop_id]
+        # A 90 s cap: the SDK's default (10 min) turns an overloaded provider into a hang.
+        _clients[key] = AsyncOpenAI(base_url=base_url, api_key=api_key, timeout=90)
+    return _clients[key]
+
+
+TRUNCATED = "… _(answer cut off: length limit reached)_"
+
+
+def token_limit(model: str, base: int | None = None) -> int:
+    """Answer length limit, plus room for hidden thinking on Gemini models."""
+    return (base or config.MAX_TOKENS) + (config.GEMINI_THINKING_TOKENS if is_gemini(model) else 0)
 
 
 def _extra_args(model: str) -> dict:
-    """Provider-specific options. Only reasoning models understand reasoning_effort."""
-    if "gpt-oss" in model and config.REASONING_EFFORT:
+    """Provider-specific options. Only reasoning models understand reasoning_effort.
+
+    Gemini models think by default, and thinking counts against max_tokens, so they
+    get the same (low) effort as GPT-OSS; otherwise long thoughts can cut off the answer.
+    """
+    if ("gpt-oss" in model or is_gemini(model)) and config.REASONING_EFFORT:
         return {"extra_body": {"reasoning_effort": config.REASONING_EFFORT}}
     return {}
 
@@ -61,23 +89,45 @@ async def stream_chat(messages: list[dict], model: str | None = None) -> AsyncIt
 
     try:
         model = model or config.DEFAULT_MODEL
-        stream = await get_client().chat.completions.create(
+        stream = await get_client(model).chat.completions.create(
             model=model,
             messages=messages,
             temperature=config.TEMPERATURE,
-            max_tokens=config.MAX_TOKENS,
+            max_tokens=token_limit(model),
             stream=True,
             **_extra_args(model),
         )
+        finish = None
         async for chunk in stream:
             # Each chunk carries a tiny "delta" of new text (often one token).
             if not chunk.choices:
                 continue
+            finish = chunk.choices[0].finish_reason or finish
             delta = chunk.choices[0].delta.content
             if delta:
                 yield delta
+        if finish == "length":
+            # Never let a cut-off answer look complete (the eval counts this marker).
+            yield TRUNCATED
     except Exception as exc:  # network errors, bad key, unknown model, rate limits ...
         raise LLMError(_friendly_error(exc)) from exc
+
+
+async def embed(texts: list[str], model: str | None = None) -> list[list[float]]:
+    """One vector per text from an embedding model (app/kb.py uses them for search)."""
+    model = model or config.EMBED_MODEL
+    if config.DEMO_MODE:
+        raise LLMError("Embeddings need an API key (demo mode).")
+    try:
+        resp = await get_client(model).embeddings.create(model=model, input=texts)
+    except LLMError:
+        raise
+    except Exception as exc:
+        raise LLMError(_friendly_error(exc)) from exc
+    # Returned in input order. (Gemini leaves `index` empty, so don't sort by it.)
+    if len(resp.data) != len(texts):
+        raise LLMError(f"Embedding model returned {len(resp.data)} vectors for {len(texts)} texts.")
+    return [d.embedding for d in resp.data]
 
 
 async def complete_json(messages: list[dict], model: str | None = None, max_tokens: int | None = None) -> dict:
@@ -87,11 +137,11 @@ async def complete_json(messages: list[dict], model: str | None = None, max_toke
 
     try:
         model = model or config.DEFAULT_MODEL
-        resp = await get_client().chat.completions.create(
+        resp = await get_client(model).chat.completions.create(
             model=model,
             messages=messages,
             temperature=0.1,
-            max_tokens=max_tokens or config.MAX_TOKENS,
+            max_tokens=token_limit(model, max_tokens),
             # "JSON mode": the provider guarantees syntactically valid JSON.
             response_format={"type": "json_object"},
             **_extra_args(model),
@@ -110,13 +160,17 @@ def _friendly_error(exc: Exception) -> str:
     name = type(exc).__name__
     msg = str(exc)
     if "AuthenticationError" in name or "401" in msg:
-        return "Invalid API key. Check LLM_API_KEY / GROQ_API_KEY in your .env file."
-    if ("RateLimit" in name or "429" in msg) and ("per day" in msg or "TPD" in msg or "RPD" in msg):
+        return "Invalid API key. Check LLM_API_KEY / GROQ_API_KEY (or GEMINI_API_KEY) in your .env file."
+    if ("RateLimit" in name or "429" in msg) and ("per day" in msg or "TPD" in msg or "RPD" in msg or "PerDay" in msg):
         return "Daily limit of the free API tier is used up. It refills gradually over the day; please try again later."
     if "RateLimit" in name or "429" in msg:
         return "Rate limit hit on the free tier. Wait a few seconds and try again."
     if "NotFound" in name or "model_not_found" in msg or "decommissioned" in msg:
         return "That model isn't available any more. Pick another model or update LLM_MODELS."
+    if "503" in msg or "InternalServerError" in name or "overloaded" in msg.lower():
+        return "The model provider is overloaded right now. Try again in a minute."
+    if "Timeout" in name:
+        return "The model provider timed out. Try again in a minute."
     if "Connection" in name:
         return "Could not reach the LLM provider. Check your internet / LLM_BASE_URL."
     return f"{name}: {msg[:300]}"

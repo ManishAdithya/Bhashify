@@ -90,3 +90,59 @@ def test_stream_sends_script_in_meta(monkeypatch):
 
 async def _fake_detect(text):
     return {"label": "Telglish", "is_telugu": True}
+
+
+def test_gemini_models_use_their_own_provider(monkeypatch):
+    from app import llm
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "g-key")
+    monkeypatch.setattr(config, "LLM_BASE_URL", "https://groq.example/v1")
+    monkeypatch.setattr(config, "LLM_API_KEY", "q-key")
+    assert llm.provider("gemini-2.5-flash") == (config.GEMINI_BASE_URL, "g-key")
+    assert llm.provider("models/gemini-2.5-pro")[1] == "g-key"
+    assert llm.provider("qwen/qwen3.8-27b") == ("https://groq.example/v1", "q-key")
+    assert llm.provider(None)[1] == "q-key"
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    try:
+        llm.provider("gemini-2.5-flash")
+        assert False, "expected LLMError"
+    except LLMError as exc:
+        assert "GEMINI_API_KEY" in str(exc)
+
+
+def test_gemini_gets_room_for_hidden_thinking(monkeypatch):
+    from app import llm
+    monkeypatch.setattr(config, "MAX_TOKENS", 700)
+    monkeypatch.setattr(config, "GEMINI_THINKING_TOKENS", 2048)
+    assert llm.token_limit("gemini-flash-lite-latest") == 2748
+    assert llm.token_limit("openai/gpt-oss-120b") == 700
+
+
+def test_cut_off_answers_are_marked(monkeypatch):
+    from types import SimpleNamespace as NS
+    from app import llm
+
+    def chunk(text, finish=None):
+        return NS(choices=[NS(delta=NS(content=text), finish_reason=finish)])
+
+    class Stream:
+        def __init__(self):
+            self.items = [chunk("Mee refund"), chunk(" 5-7 days", "length")]
+
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            if not self.items:
+                raise StopAsyncIteration
+            return self.items.pop(0)
+
+    async def create(**kw):
+        return Stream()
+
+    fake = NS(chat=NS(completions=NS(create=create)))
+    monkeypatch.setattr(config, "DEMO_MODE", False)
+    monkeypatch.setattr(llm, "get_client", lambda model=None: fake)
+
+    async def collect():
+        return "".join([p async for p in llm.stream_chat([{"role": "user", "content": "x"}], "m")])
+    assert run(collect()).endswith(llm.TRUNCATED)

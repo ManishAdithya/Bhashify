@@ -7,6 +7,8 @@ Evaluate Bhashify on the held-out TEST split of data/telglish.jsonl. Needs a rea
     python -m eval.run_eval --limit 20            # quick run on the first 20 rows
     python -m eval.run_eval --model qwen/qwen3.8-27b
     python -m eval.run_eval --retrieval-k 0       # without similar examples, for comparison
+    python -m eval.run_eval --model gemini-2.5-flash --judge --only-failing eval/results/<run>.json
+                                                  # another model, on the rows an earlier run got wrong
 
 What gets measured (see docs/06-evaluation.md):
   1. Detection accuracy — does the detector say "Telugu" for every Telglish test row
@@ -53,6 +55,13 @@ def load_test_rows(path: Path = DATA / "telglish.jsonl") -> list[dict]:
     return [r for r in load_jsonl(path) if r["split"] == "test" and r["status"] != "rejected"]
 
 
+def failing_ids(results_path: Path) -> set[str]:
+    """Ids of the rows an earlier run got wrong (judge score of 3 or less, or not judged)."""
+    rows = json.loads(results_path.read_text(encoding="utf-8"))["rows"]
+    return {r["id"] for r in rows if "hypothesis" in r
+            and not (isinstance(r.get("judge_score"), (int, float)) and r["judge_score"] >= 4)}
+
+
 # ---------------------------------------------------------------- chrF (no dependencies)
 def _char_ngrams(text: str, n: int) -> Counter:
     text = re.sub(r"\s+", " ", text.lower().strip())
@@ -78,13 +87,17 @@ def chrf(hypothesis: str, reference: str, max_n: int = 6, beta: float = 2.0) -> 
 
 
 # ---------------------------------------------------------------- LLM helpers
+TRANSIENT = ("Rate limit", "overloaded", "timed out")
+
+
 async def with_retry(make_call, tries: int = 8):
-    """Free tiers rate-limit quickly (Groq: 8,000 tokens/minute); wait and retry instead of losing the row."""
+    """Free tiers rate-limit quickly (Groq: 8,000 tokens/minute) and Gemini is sometimes
+    overloaded (503); wait and retry instead of losing the row."""
     for attempt in range(tries):
         try:
             return await make_call()
         except LLMError as exc:
-            if "Rate limit" not in str(exc) or attempt == tries - 1:
+            if not any(s in str(exc) for s in TRANSIENT) or attempt == tries - 1:
                 raise
             await asyncio.sleep(min(60, 10 * (attempt + 1)))
 
@@ -273,6 +286,8 @@ async def main() -> None:
     ap.add_argument("--no-pivot", action="store_true", help="translate directly, without the Telugu-script step")
     ap.add_argument("--checkpoint", type=Path, default=None,
                     help="save each finished row to this .jsonl file and skip rows already in it")
+    ap.add_argument("--only-failing", type=Path, default=None, metavar="RESULTS_JSON",
+                    help="only the rows that this earlier results file got wrong (judge <= 3)")
     ap.add_argument("--max-new", type=int, default=0, help="translate at most N new rows this run")
     ap.add_argument("--retrieval-k", type=int, default=config.RETRIEVAL_K,
                     help="similar pool examples per message (0 = off, to measure retrieval's effect)")
@@ -286,6 +301,10 @@ async def main() -> None:
 
     rows = load_test_rows()
     negatives = load_jsonl(DATA / "negatives.jsonl")
+    if args.only_failing:
+        wanted = failing_ids(args.only_failing)
+        rows = [r for r in rows if r["id"] in wanted]
+        print(f"Only the {len(rows)} rows that {args.only_failing.name} got wrong.")
     if args.limit:
         rows, negatives = rows[: args.limit], negatives[: max(3, args.limit // 5)]
     drafts = sum(not r.get("reviewed") for r in rows)
@@ -294,7 +313,7 @@ async def main() -> None:
               f"the other {drafts} were accepted without review (tools/review_app.py).")
 
     report: dict = {"model": args.model, "detect_model": config.DETECT_MODEL,
-                    "reasoning_effort": config.REASONING_EFFORT, "retrieval_k": config.RETRIEVAL_K, "pivot": config.TRANSLATE_PIVOT, "judge_model": args.judge_model if args.judge else None, "human_reviewed": len(rows) - drafts, "not_reviewed": drafts,
+                    "reasoning_effort": config.REASONING_EFFORT, "retrieval_k": config.RETRIEVAL_K, "pivot": config.TRANSLATE_PIVOT, "judge_model": args.judge_model if args.judge else None, "only_failing": args.only_failing.name if args.only_failing else None, "human_reviewed": len(rows) - drafts, "not_reviewed": drafts,
                     "date": time.strftime("%Y-%m-%d %H:%M")}
     if not args.skip_detection:
         report["detection"] = await eval_detection(rows, negatives)

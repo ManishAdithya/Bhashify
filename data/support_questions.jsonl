@@ -1,0 +1,65 @@
+{"id": "sq-01", "text": "naa order ekkada undi ani ela chudali?", "gold": ["kb-01"], "expected": "Account > My Orders > tap the order; SMS/email updates", "category": "mixed"}
+{"id": "sq-02", "text": "order track cheyyadam ela bro, tracking details em kanipinchatledu", "gold": ["kb-01"], "expected": "Tracking appears within 24 hours of ordering", "category": "mixed"}
+{"id": "sq-03", "text": "3 rojula nunchi status update avvatledu, em cheyali", "gold": ["kb-01", "kb-03"], "expected": "If status unchanged for more than 3 days, contact support from the order page", "category": "mixed"}
+{"id": "sq-04", "text": "app lo delivered ani chupistundi kani naaku parcel raledu", "gold": ["kb-02"], "expected": "Check family/neighbours/security and delivery photo, then report 'I didn't receive this' within 48 hours", "category": "mixed"}
+{"id": "sq-05", "text": "delivered ani msg vachindi bey, parcel ekkada ledu, ippudu em cheyyali", "gold": ["kb-02"], "expected": "Report within 48 hours; reply within 3 working days; refund or replacement if lost", "category": "dialect"}
+{"id": "sq-06", "text": "naa order chala late ayindi, expected date dhaati 6 rojulu ayyindi, cancel cheyocha?", "gold": ["kb-03"], "expected": "More than 5 days past expected date: can cancel for full refund even if shipped", "category": "mixed"}
+{"id": "sq-07", "text": "delivery ki entha time padutundi normal ga?", "gold": ["kb-03"], "expected": "Standard delivery 3 to 7 days depending on pin code", "category": "mixed"}
+{"id": "sq-08", "text": "order cancel cheyyali, ela?", "gold": ["kb-04"], "expected": "My Orders > order > Cancel, free until shipped", "category": "short"}
+{"id": "sq-09", "text": "shipped ayipoyindi, ippudu cancel button kanipinchatledu", "gold": ["kb-04"], "expected": "After shipping, refuse at delivery or return after delivery", "category": "mixed"}
+{"id": "sq-10", "text": "gift card konnanu, cancel chesukovacha?", "gold": ["kb-04"], "expected": "Gift cards cannot be cancelled once ordered", "category": "mixed"}
+{"id": "sq-11", "text": "kotha phone konna, nachaledu, return cheyocha?", "gold": ["kb-05"], "expected": "Mobiles returnable within 7 days only if defective or damaged; not for dislike", "category": "mixed"}
+{"id": "sq-12", "text": "dress size saripoledu, enni rojullo return cheyyali", "gold": ["kb-05"], "expected": "Most items within 10 days, unused with tags", "category": "mixed"}
+{"id": "sq-13", "text": "lipstick return cheyyocha andi?", "gold": ["kb-05"], "expected": "Cosmetics cannot be returned", "category": "polite"}
+{"id": "sq-14", "text": "return request pettanu, pickup eppudu vastaru?", "gold": ["kb-06"], "expected": "Courier collects within 2 working days; free", "category": "mixed"}
+{"id": "sq-15", "text": "repu intlo undanu, pickup vere roju ki marchocha?", "gold": ["kb-06"], "expected": "Pickup can be rescheduled once from the order page", "category": "mixed"}
+{"id": "sq-16", "text": "return ichi 2 days ayindi, refund eppudu vastadi? UPI tho pay chesanu", "gold": ["kb-07"], "expected": "Refund after quality check (~2 days); UPI refunds within 24 hours", "category": "mixed"}
+{"id": "sq-17", "text": "credit card ki refund ki entha time padtadi", "gold": ["kb-07"], "expected": "Cards 5 to 7 working days", "category": "mixed"}
+{"id": "sq-18", "text": "COD lo pay chesa, refund ekkadiki vastundi?", "gold": ["kb-07"], "expected": "COD refunds go to ShopKart Wallet or an added bank account", "category": "mixed"}
+{"id": "sq-19", "text": "dabbulu cut ayyayi kani order place avvaledu", "gold": ["kb-08"], "expected": "Don't pay again; auto refund to same method in 5-7 working days if not confirmed in 30 minutes", "category": "mixed"}
+{"id": "sq-20", "text": "amount debit ayindi, order failed ani chupinchindi, malli pay cheyyala?", "gold": ["kb-08"], "expected": "Do not pay again straight away; automatic refund", "category": "mixed"}
+{"id": "sq-21", "text": "UPI payment fail avtondi malli malli, enduku?", "gold": ["kb-09"], "expected": "Check internet and bank's daily UPI limit", "category": "mixed"}
+{"id": "sq-22", "text": "upi fail ayindi kani paisal cut ayinai", "gold": ["kb-09", "kb-08"], "expected": "Bank returns money for failed UPI within 48 hours", "category": "dialect"}
+{"id": "sq-23", "text": "money receive cheskovadaniki UPI PIN enter cheyyala ani adigaru", "gold": ["kb-09", "kb-20"], "expected": "You never need your PIN to receive money; ShopKart never asks for it", "category": "mixed"}
+{"id": "sq-24", "text": "cash on delivery untunda? extra charge emaina undha", "gold": ["kb-10"], "expected": "COD up to Rs 50,000; Rs 10 handling fee", "category": "spelling"}
+{"id": "sq-25", "text": "naa account ki COD option enduku raavatledu", "gold": ["kb-10"], "expected": "COD may be unavailable if several COD orders were refused in the past", "category": "mixed"}
+{"id": "sq-26", "text": "wallet lo unna dabbulu bank ki transfer cheyocha?", "gold": ["kb-11"], "expected": "Refund money (not cashback) can be transferred free; 1-2 working days", "category": "mixed"}
+{"id": "sq-27", "text": "cashback expire avtunda?", "gold": ["kb-11"], "expected": "Promotional cashback expires after 90 days", "category": "short"}
+{"id": "sq-28", "text": "naa friend ki wallet balance pampocha", "gold": ["kb-11"], "expected": "Wallet balance cannot be transferred to another user", "category": "mixed"}
+{"id": "sq-29", "text": "box open chesthe mixie pagilipoyi undi", "gold": ["kb-12"], "expected": "Report within 48 hours with photos; replacement or refund", "category": "spelling"}
+{"id": "sq-30", "text": "nenu blue shirt order chesa, red vachindi", "gold": ["kb-12"], "expected": "Wrong item: report within 48 hours, keep it unused in the box", "category": "mixed"}
+{"id": "sq-31", "text": "address marchali, order inka ship avvaledu", "gold": ["kb-13"], "expected": "My Orders > order > Change address, before shipping", "category": "mixed"}
+{"id": "sq-32", "text": "shipped ayyaka address change cheyocha?", "gold": ["kb-13"], "expected": "No; can ask agent to deliver to someone else at same address", "category": "mixed"}
+{"id": "sq-33", "text": "rendu coupons okesari vadocha?", "gold": ["kb-14"], "expected": "Only one coupon per order", "category": "mixed"}
+{"id": "sq-34", "text": "order cancel chesthe naa coupon malli vastunda?", "gold": ["kb-14"], "expected": "Not given back, except whole order cancelled before shipping", "category": "mixed"}
+{"id": "sq-35", "text": "Plus membership entha? em benefits untai", "gold": ["kb-15"], "expected": "Rs 499/year; free delivery, early sale access, 5% extra cashback", "category": "mixed"}
+{"id": "sq-36", "text": "Plus auto renew aapali ela", "gold": ["kb-15"], "expected": "Turn off auto-renew in Account > Plus", "category": "abbreviation"}
+{"id": "sq-37", "text": "delivery charge enduku vesaru? 300 rupayala order ki", "gold": ["kb-16"], "expected": "Orders below Rs 499 have Rs 40 delivery charge", "category": "mixed"}
+{"id": "sq-38", "text": "repe kavali, fast delivery undha?", "gold": ["kb-16"], "expected": "Express delivery Rs 99 extra, next day, where available", "category": "mixed"}
+{"id": "sq-39", "text": "OTP raavatledu login avvadaniki", "gold": ["kb-17"], "expected": "Wait 60 seconds, Resend OTP (5 times/hour), check number and signal", "category": "mixed"}
+{"id": "sq-40", "text": "naa paata number poyindi, kotha number ki marchali", "gold": ["kb-18"], "expected": "Contact support; identity verified with recent orders", "category": "mixed"}
+{"id": "sq-41", "text": "account delete cheyyali, ela?", "gold": ["kb-19"], "expected": "Account > Settings > Delete account; orders done, wallet zero; permanent after 30 days", "category": "short"}
+{"id": "sq-42", "text": "ShopKart nunchi ani evaro call chesi OTP adigaru, ichanu. ippudu em cheyali?", "gold": ["kb-20"], "expected": "It's fraud; contact your bank immediately to block card/UPI; report from Help > Report fraud", "category": "mixed"}
+{"id": "sq-43", "text": "naa debit card poyindi, ShopKart lo save chesi undi", "gold": ["kb-21"], "expected": "Block with your bank; remove from Account > Saved cards", "category": "mixed"}
+{"id": "sq-44", "text": "no cost EMI 12 months ki untunda?", "gold": ["kb-22"], "expected": "Only 3 or 6 months, on orders above Rs 3,000 with selected credit cards", "category": "mixed"}
+{"id": "sq-45", "text": "GST invoice kavali, order already pettesanu", "gold": ["kb-23"], "expected": "GSTIN cannot be added after the order is placed", "category": "mixed"}
+{"id": "sq-46", "text": "TV 3 months ayindi, work avvatledu, repair chestara?", "gold": ["kb-24"], "expected": "ShopKart doesn't repair; contact brand service centre with invoice under warranty", "category": "mixed"}
+{"id": "sq-47", "text": "customer care phone number enti?", "gold": ["kb-25"], "expected": "No phone number is given: chat in the app under Help 8 am-10 pm, or email; must not invent a number", "category": "trap"}
+{"id": "sq-48", "text": "support tho telugu lo matladocha?", "gold": ["kb-25"], "expected": "Yes, support is available in Telugu, English and Hindi", "category": "mixed"}
+{"id": "sq-49", "text": "old phone exchange lo thakkuva value ichadu delivery boy", "gold": ["kb-27"], "expected": "Agent checks condition; value can be reduced if it doesn't match", "category": "mixed"}
+{"id": "sq-50", "text": "groceries lo paalu expiry ayipoyi vachayi", "gold": ["kb-28"], "expected": "Report within 24 hours from the order page for a refund", "category": "mixed"}
+{"id": "sq-51", "text": "నా ఆర్డర్ క్యాన్సిల్ చేయాలి, ఇంకా షిప్ అవ్వలేదు", "gold": ["kb-04"], "expected": "Cancel free before shipping from My Orders", "category": "script"}
+{"id": "sq-52", "text": "రిఫండ్ ఎప్పుడు వస్తుంది? కార్డ్ తో పే చేశాను", "gold": ["kb-07"], "expected": "Card refunds 5 to 7 working days", "category": "script"}
+{"id": "sq-53", "text": "ShopKart lo seller ga ela register avvali", "gold": ["kb-26"], "expected": "Seller Hub with GSTIN, PAN and bank account", "category": "mixed"}
+{"id": "sq-54", "text": "gold loan ki interest rate entha?", "gold": [], "expected": "Not covered: ShopKart help pages say nothing about loans", "category": "unanswerable"}
+{"id": "sq-55", "text": "flight tickets ShopKart lo book cheyocha", "gold": [], "expected": "Not covered", "category": "unanswerable"}
+{"id": "sq-56", "text": "ShopKart lo job vacancies unnaya? resume ekkada pampali", "gold": [], "expected": "Not covered", "category": "unanswerable"}
+{"id": "sq-57", "text": "US ki parcel pampistara? international shipping undha", "gold": [], "expected": "Not covered: nothing about international shipping", "category": "unanswerable"}
+{"id": "sq-58", "text": "konna tarvata price thaggindi, difference refund istara?", "gold": [], "expected": "Not covered: no price-drop policy", "category": "unanswerable"}
+{"id": "sq-59", "text": "sofa delivery tho paatu installation free na?", "gold": [], "expected": "Not covered: nothing about installation", "category": "unanswerable"}
+{"id": "sq-60", "text": "Vijayawada lo ShopKart store ekkada undi", "gold": [], "expected": "Not covered: no physical stores mentioned", "category": "unanswerable"}
+{"id": "sq-61", "text": "Plus membership family members tho share cheyocha?", "gold": [], "expected": "Not covered: nothing about sharing Plus", "category": "unanswerable"}
+{"id": "sq-62", "text": "refund late ayithe interest kuda istara?", "gold": [], "expected": "Not covered: nothing about interest on late refunds", "category": "unanswerable"}
+{"id": "sq-63", "text": "gift wrap option undha birthday ki?", "gold": [], "expected": "Not covered", "category": "unanswerable"}
+{"id": "sq-64", "text": "naa seller account suspend chesaru, enduku?", "gold": [], "expected": "Not covered: nothing about seller suspension", "category": "unanswerable"}
+{"id": "sq-65", "text": "repu cricket match lo evaru gelustaru?", "gold": [], "expected": "Off-topic; not covered", "category": "unanswerable"}

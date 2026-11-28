@@ -5,7 +5,7 @@
 // (The browser's built-in EventSource only supports GET, so we parse SSE by hand.)
 
 const $ = (id) => document.getElementById(id);
-const state = { history: [], busy: false, lastUserText: null, modes: [] };
+const state = { history: [], busy: false, lastUserText: null, modes: [], sources: {} };
 
 const EXAMPLES = [
   { text: "nenu ninna order chesanu kani inka delivery raledu", tag: "complaint" },
@@ -13,6 +13,7 @@ const EXAMPLES = [
   { text: "meeru ekkada unnaru andi, nenu station daggara wait chestunna", tag: "polite" },
   { text: "repu exam undhi mama inka em chadavaledhu", tag: "slang" },
   { text: "na payment cut ayindi kani order confirm kaledu", tag: "support" },
+  { text: "customer care phone number enti?", tag: "support: no guessing" },
   { text: "python nerchukovali ante ekkada start cheyali", tag: "question" },
   { text: "naku aa movie asalu nachaledhu, chala boring ga undhi", tag: "opinion" },
 ];
@@ -23,6 +24,9 @@ function escapeHtml(s) {
 }
 function inline(s) {
   return s
+    // Support mode: "[kb-07]" citations become small markers; hover shows the article title.
+    .replace(/\[(kb-\d+)\]/g, (_, id) => `<sup class="cite" title="${escapeHtml(state.sources[id] || id)}">${id}</sup>`)
+    .replace(/\s*\[no-source\]/g, "")
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])_([^_]+)_(?=[\s.,:;!?)]|$)/g, "$1<em>$2</em>");
@@ -117,6 +121,8 @@ async function sendMessage(text) {
       if (event === "meta") {
         $("s-lang").textContent = "detecting…";
         state.lastExamples = data.examples || [];
+        state.lastSources = data.sources || [];
+        for (const s of state.lastSources) state.sources[s.id] = s.title;
         if (data.telugu_script) {
           // The pivot step: the model first wrote the message in Telugu script.
           const script = document.createElement("div");
@@ -168,6 +174,7 @@ function addMeta(el, text, stats) {
     s.style.cursor = "help";
     meta.appendChild(s);
   }
+  if (stats.cited && (state.lastSources || []).length) addSources(el, text, stats.cited);
   const copy = document.createElement("button");
   copy.className = "ghost";
   copy.textContent = "Copy";
@@ -177,6 +184,24 @@ function addMeta(el, text, stats) {
   };
   meta.appendChild(copy);
   el.appendChild(meta);
+}
+
+// Support mode: which help-centre articles the answer came from, or that none did.
+function addSources(el, text, cited) {
+  const box = document.createElement("div");
+  box.className = "sources";
+  const title = (id) => escapeHtml(state.sources[id] || id);
+  const chips = cited.map((id) => `<span class="src"><b>${id}</b> ${title(id)}</span>`).join("");
+  if (text.includes("[no-source]")) {
+    box.innerHTML = '<span class="nosrc">Not in the help centre, so the agent did not guess</span>' + chips;
+  } else if (!cited.length) {
+    box.innerHTML = '<span class="nosrc warn">No source cited</span>';
+  } else {
+    box.innerHTML = "Sources: " + chips;
+  }
+  const given = (state.lastSources || []).map((s) => `${s.id}  ${s.title}  (${s.score})`).join("\n");
+  box.title = `Articles retrieved for this question:\n${given}`;
+  el.insertBefore(box, el.querySelector(".meta"));
 }
 
 // ---------------------------------------------------------------- analysis panel

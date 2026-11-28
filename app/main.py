@@ -31,6 +31,7 @@ from . import config
 from .detect import detect, safe_detect
 from .llm import LLMError, complete_json, stream_chat
 from .pipeline import prepare
+from .support import cited_ids
 from .prompts import MODES, build_analyze_messages
 from .ratelimit import enforce_rate_limit
 
@@ -137,7 +138,9 @@ async def translate_stream(req: TranslateRequest):
             prep = await prepare(req.mode, req.text, history, model)
             yield sse("meta", {"model": model, "mode": req.mode, "demo_mode": config.DEMO_MODE,
                                "examples": [{"text": e.text, "score": e.score} for e in prep.examples],
-                               "telugu_script": prep.telugu_script, "pivot_error": prep.pivot_error})
+                               "telugu_script": prep.telugu_script, "pivot_error": prep.pivot_error,
+                               "sources": [{"id": h.id, "title": h.title, "score": h.score} for h in prep.sources],
+                               "retrieval": prep.retrieval})
             messages = prep.messages
             # 3) Every token as soon as the model produces it.
             async for piece in stream_chat(messages, model):
@@ -166,6 +169,7 @@ async def translate_stream(req: TranslateRequest):
             "chunks": n_chunks,
             "chunks_per_sec": round(n_chunks / gen_time, 1) if gen_time > 0 else None,
             "text": "".join(full),
+            "cited": cited_ids("".join(full)),
         })
 
     return StreamingResponse(

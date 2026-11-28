@@ -82,6 +82,12 @@ select {
 .script { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 .meta { font-size: 11px; color: var(--muted); margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .meta button { font-size: 11px; padding: 2px 8px; }
+.cite { font-size: 10px; color: var(--accent); margin-left: 2px; cursor: help; }
+.sources { font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.src { background: var(--accent-soft); color: var(--text); border-radius: 8px; padding: 2px 8px; }
+.src b { color: var(--accent); font-weight: 600; margin-right: 4px; }
+.nosrc { background: var(--code); border-radius: 8px; padding: 2px 8px; }
+.nosrc.warn { color: var(--error); }
 .cursor::after { content: "▍"; animation: blink 1s steps(2) infinite; color: var(--accent); }
 @keyframes blink { 50% { opacity: 0; } }
 

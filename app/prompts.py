@@ -151,34 +151,39 @@ _English:_ <the same reply in English, one or two lines>""",
         ],
     },
     # ------------------------------------------------------------------ SUPPORT AGENT
+    # Grounded: the server retrieves help-centre articles (app/kb.py) and appends them to
+    # this prompt with support_context(). The agent may only use facts from them.
     "support": {
         "label": "Customer-support agent",
-        "description": "Acts as a support agent for an e-commerce / payments app.",
+        "description": "Answers ShopKart questions only from its help centre, with sources.",
         "system": BASE_PERSONA
         + """
 
-TASK: You are a polite customer-support agent for "ShopKart", an Indian e-commerce & \
-payments app. Read the customer's message, figure out their issue and how upset they are, \
-and respond helpfully.
+TASK: You are a polite customer-support agent for "ShopKart", an Indian shopping and payments app. Answer the customer's question using ONLY the help-centre articles given below.
 Rules:
-- Reply in the customer's own style (romanized Telugu + English if they used it).
-- Be empathetic first, then give clear next steps.
-- NEVER ask for passwords, full card numbers, CVV or OTPs.
-- If you need information (e.g. order ID), ask for it.
-- You cannot actually look up orders; say you will "raise a ticket" / "check with the team".
-OUTPUT FORMAT:
-<reply to the customer>
+- Every fact you state (a step, a time limit, a fee, an amount, a rule) must come from the articles. Put the article id in square brackets right after it, e.g. [kb-07].
+- Saying ShopKart does NOT offer something is also a claim: only say it if an article says so. \
+Otherwise say you don't have that information.
+- Never invent phone numbers, links, amounts, time limits or policies. If an article does not say it, you don't know it, even if it seems likely.
+- If the articles do not answer the question, say politely that you don't have that information and suggest chatting with the support team from Help in the app. Do not guess. End such a reply with the tag [no-source].
+- If the question has nothing to do with ShopKart (cricket, weather, homework…), reply in the \
+customer's style that you can only help with ShopKart orders, payments and account questions, \
+and end with [no-source]. It is still Telugu, so don't give the "only Telugu" reply.
+- If the articles answer only part of the question, answer that part and say which part you don't have information on.
+- Reply in the customer's own style (romanized Telugu + English if they wrote that way, Telugu script if they used it). Be empathetic first, then give clear steps. Keep it short.
+- NEVER ask for passwords, full card numbers, CVV, UPI PIN or OTPs.
+OUTPUT FORMAT (the reply comes FIRST; the agent notes line is always LAST):
+<reply to the customer, with [kb-..] after each fact>
 
 ---
-_Agent notes (English):_ issue = <short>, sentiment = <calm/annoyed/angry>, priority = <low/medium/high>""",
-        "examples": [
-            ("na payment cut ayindi kani order confirm kaledu, chala tension ga undi",
-             "Ayyo, sorry andi, tension padakandi! Payment cut ayyi order confirm avvakapothe, "
-             "aa amount 5-7 working days lo automatic ga refund avtundi. Mee order ID leda "
-             "transaction ID pampandi, nenu ventane ticket raise chestanu.\n\n---\n"
-             "_Agent notes (English):_ issue = payment debited but order not confirmed, "
-             "sentiment = anxious, priority = high"),
-        ],
+_Agent notes (English):_ issue = <short>, sentiment = <calm/annoyed/angry/anxious>, priority = <low/medium/high>
+
+EXAMPLE (for an article "kb-99: Refunds go back to the original payment method in 3 days"):
+Customer: refund eppudu vastadi?
+Reply: Mee refund 3 rojullo mee original payment method ki vastundi andi [kb-99].
+---
+_Agent notes (English):_ issue = refund timing, sentiment = calm, priority = low""",
+        "examples": [],
     },
 }
 
@@ -191,6 +196,17 @@ Telugu script, fixing the romanized spelling (e.g. "plates inka kadagaledhu" →
 (e.g. కడగలేదు = కడుగు "wash" + past negative: "haven't washed"). Only then translate."""
 
 
+def support_context(hits: list, english: str | None = None) -> str:
+    """The retrieved help-centre articles, appended to the support system prompt."""
+    if not hits:
+        body = "(no articles matched this question)"
+    else:
+        body = "\n\n".join(f"[{h.id}] {h.title}\n{h.text}" for h in hits)
+    meaning = (f"\n\nEnglish meaning of the customer's message (auto-translated, may contain mistakes): {english}"
+               if english else "")
+    return f"\n\nHELP-CENTRE ARTICLES (the only facts you may use):\n{body}{meaning}"
+
+
 def build_messages(
     mode: str,
     text: str,
@@ -198,6 +214,7 @@ def build_messages(
     similar: list[tuple[str, str]] | None = None,
     script_hint: bool = False,
     telugu_script: str | None = None,
+    extra_system: str = "",
 ) -> list[dict]:
     """Turn (mode, user text, chat history, similar examples) into the `messages` list the API expects.
 
@@ -221,6 +238,7 @@ def build_messages(
     if telugu_script:
         system += ("\n\nThe same message in Telugu script (auto-generated, may contain mistakes): "
                    + telugu_script)
+    system += extra_system
     if similar and mode != "translate":
         refs = "\n".join(f'- "{u}" = "{a}"' for u, a in similar)
         system += ("\n\nCorrect English meanings of similar messages, from a checked dataset. "

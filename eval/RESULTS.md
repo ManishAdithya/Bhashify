@@ -137,6 +137,55 @@ The lenient self-graded judge overstated accuracy by 30 points. That's why the e
 
 These samples are too small to quote as final numbers. Full runs (158 detection rows, 50 Telugu-script pairs) are pending.
 
+## 6. A different model: Gemini Flash-Lite on the failing sentences
+
+Every prompting strategy left the dialect words unfixed, which pointed to a model knowledge gap. So the 32 sentences GPT-OSS-120B still gets wrong (with the pivot) were re-run on **Gemini Flash-Lite** (`gemini-flash-lite-latest`, Google's free tier), with the same pipeline, prompts and judge.
+
+| | GPT-OSS-120B | Gemini Flash-Lite |
+|---|---|---|
+| The 32 failing sentences, correct | 0 / 32 | **32 / 32** |
+| Average judge score on them | ≤ 3 | 4.69 |
+
+It fixed all of them, including the dialect words no prompt had fixed: `aadu… ethatledu` ("he isn't picking up"), `sanchi pattuko` ("hold this bag"), `kodi pandelu` ("cockfights"), `yerugudu` ("I know him").
+
+**Not yet a full comparison.** This only shows Gemini fixes GPT-OSS's failures, not that it keeps the 108 sentences GPT-OSS gets right. A full 140-sentence run is the next step. Also, the test set was drafted by an LLM whose name wasn't recorded; if it was a Gemini model, Gemini would have an advantage.
+
+## 7. Grounded support agent: retrieval and hallucinations
+
+Support mode answers customer questions from a small English help centre (`data/kb/`, 28 articles for a fictional shop), citing each fact, and says it has no information when no article answers. It's measured on 65 Telglish questions (`data/support_questions.jsonl`): 53 that an article answers and 12 that none does (off-topic, plausible-but-missing policies, a request for a phone number the help centre doesn't have). **The questions are LLM-drafted and not yet reviewed by a native speaker.**
+
+### Cross-lingual retrieval: Telglish question → English article
+
+| Method | Right article first (hit@1) | In the top 3 given to the agent (recall@3) | MRR |
+|---|---|---|---|
+| Lexical (BM25 on the raw question) | 81.1% | 90.6% | 0.862 |
+| Translate to English, then BM25 | 81.1% | 96.2% | 0.880 |
+| **Multilingual embeddings** (`gemini-embedding-2`) | **96.2%** | **100%** | **0.981** |
+| Hybrid (translate + embeddings, rank fusion) | 90.6% | 100% | 0.953 |
+
+- **Embeddings win and need no extra LLM call**, so they're the default when a Gemini key is set (`SUPPORT_RETRIEVAL=auto`). Without one, the app translates first.
+- **Lexical looks better than it should** because most drafted questions contain English words ("refund", "OTP", "COD"). It fails exactly where there are none: `dabbulu cut ayyayi` (money debited), `entha time padutundi` (how long does it take), and both Telugu-script questions.
+- Hybrid was slightly worse than embeddings alone: the translation sometimes pulled in a wrong article that BM25 then ranked high.
+
+### Answers (Gemini Flash-Lite answering, Qwen judging)
+
+| | First run | After fixes |
+|---|---|---|
+| **Answerable: correct** | 96.2% (51/53) | **100%** (53/53) |
+| Answerable: every claim supported by the articles | 100% | **100%** |
+| Answerable: cited a correct article | 96.2% | **100%** |
+| **Unanswerable: said it has no information** | 75.0% (9/12) | **91.7%** (11/12) |
+| Unanswerable: invented nothing | 91.7% | **100%** |
+
+**What the first run found, and the fixes:**
+1. **Cut-off answers** (both wrong answers, one unanswerable miss): Gemini's hidden thinking counts against the token limit, and even at "low" effort it sometimes used ~620 of 700 tokens, so replies stopped mid-sentence. Gemini now gets 2,048 extra tokens, and any reply that still hits the limit is marked *"answer cut off"* instead of looking complete.
+2. **One hallucination:** asked about shipping to the US, it said "we don't ship to the US". No article says that. "We don't offer X" is a claim too, and the prompt now says so.
+3. **A scoring bug:** a correct "no information" reply that also cited the contact article for the handoff wasn't counted as declining.
+
+The remaining miss: asked about a cricket match, it gave the "I only understand Telugu" reply instead of "I can only help with ShopKart". Not a hallucination, but the wrong refusal. A prompt rule fixes it in spot checks (cricket, weather), not yet in a full run.
+
+**Caveats:** 65 questions is small, and they were drafted, not real. The judge passed one small overclaim (*"ShopKart has no phone number"*, when the article simply lists none), so it can be lenient on claims about what doesn't exist. GPT-OSS, the app's default model, hasn't been run on this yet (that day's Groq quota went on section 3).
+
 ## How to reproduce
 
 ```bash
@@ -145,6 +194,9 @@ python -m eval.run_eval --judge                     # with retrieval (default k 
 python -m eval.run_eval --native 50                 # Telugu-script mode
 python -m eval.compare_strategies eval/results/<run>.json
 python -m eval.run_eval --judge --skip-detection --checkpoint eval/results/full.jsonl  # resumable
+python -m eval.run_eval --model gemini-flash-lite-latest --judge --only-failing eval/results/<run>.json
+python -m eval.support_eval --retrieval-only        # compare the 4 search methods
+python -m eval.support_eval --model gemini-flash-lite-latest --checkpoint eval/results/support.jsonl
 ```
 
 A full 140-sentence run with a judge uses roughly 200k tokens, about one day of Groq's free tier. With `--checkpoint`, a run stopped by the limit continues where it left off when started again.

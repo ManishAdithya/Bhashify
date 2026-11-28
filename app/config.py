@@ -20,6 +20,12 @@ load_dotenv()  # reads a .env file in the project root, if one exists
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("GROQ_API_KEY", "")
 
+# Optional second provider: Google Gemini, through its OpenAI-compatible endpoint.
+# Models named "gemini-..." go there; everything else (incl. the eval judge) stays
+# on LLM_BASE_URL. Lets the eval compare a Gemini model without moving the judge.
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_BASE_URL = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
+
 # Default model. GPT-OSS-120B is OpenAI's open-weights model; on Groq it is fast
 # and handled Telglish slang best in our tests. Override with LLM_MODEL in .env.
 DEFAULT_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
@@ -40,6 +46,11 @@ AVAILABLE_MODELS = [
     ).split(",")
     if m.strip()
 ]
+# With a Gemini key, offer a Gemini model too. Flash-Lite fixed all 32 sentences
+# GPT-OSS got wrong in our tests (eval/RESULTS.md) and is on Google's free tier.
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")
+if GEMINI_API_KEY and GEMINI_MODEL and GEMINI_MODEL not in AVAILABLE_MODELS:
+    AVAILABLE_MODELS.append(GEMINI_MODEL)
 if DEFAULT_MODEL not in AVAILABLE_MODELS:
     AVAILABLE_MODELS.insert(0, DEFAULT_MODEL)
 
@@ -59,10 +70,20 @@ RETRIEVAL_K = int(os.getenv("RETRIEVAL_K", "4"))
 # app/pipeline.py). Fixed ~1 in 3 failing translations in our tests; costs one extra call.
 TRANSLATE_PIVOT = os.getenv("TRANSLATE_PIVOT", "1") == "1"
 
+# --- Grounded support agent (see app/kb.py) ----------------------------------
+# How support mode finds help-centre articles: lexical | translate | embed | hybrid,
+# or "auto" = embed when GEMINI_API_KEY is set, else translate (lexical in demo mode).
+SUPPORT_RETRIEVAL = os.getenv("SUPPORT_RETRIEVAL", "auto")
+SUPPORT_K = int(os.getenv("SUPPORT_K", "3"))          # articles given to the agent
+EMBED_MODEL = os.getenv("EMBED_MODEL", "gemini-embedding-2")  # multilingual embeddings
+
 # --- Generation settings ----------------------------------------------------
 # Temperature controls randomness. Translation should be faithful, so keep it low.
 TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.3"))
 MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "700"))
+# Gemini's hidden thinking counts against max_tokens and, even at "low" effort, sometimes
+# used ~620 of 700 tokens, cutting the answer off mid-sentence. Extra room for Gemini only.
+GEMINI_THINKING_TOKENS = int(os.getenv("GEMINI_THINKING_TOKENS", "2048"))
 
 # --- App limits -------------------------------------------------------------
 MAX_INPUT_CHARS = int(os.getenv("MAX_INPUT_CHARS", "1500"))

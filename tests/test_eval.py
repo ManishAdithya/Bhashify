@@ -89,3 +89,13 @@ def test_checkpoint_later_lines_win(tmp_path):
                     + json.dumps({"id": "a", "judge_score": 4}) + "\n\n", encoding="utf-8")
     assert run_eval.load_checkpoint(ckpt) == {"a": {"id": "a", "judge_score": 4}}
     assert run_eval.load_checkpoint(None) == {}
+
+
+def test_failing_ids_picks_low_or_unjudged_rows(tmp_path):
+    path = tmp_path / "r.json"
+    rows = [{"id": "ok", "hypothesis": "x", "judge_score": 4},
+            {"id": "bad", "hypothesis": "x", "judge_score": 2},
+            {"id": "unjudged", "hypothesis": "x"},
+            {"id": "never_run"}]
+    path.write_text(json.dumps({"rows": rows}), encoding="utf-8")
+    assert run_eval.failing_ids(path) == {"bad", "unjudged"}
