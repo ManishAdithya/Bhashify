@@ -4,6 +4,8 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
+**Live: [bhashify.vercel.app](https://bhashify.vercel.app)**, where you can download the extension.
+
 **A Chrome extension for WhatsApp Web that tells people who don't speak Telugu what their Telugu group chat said.** Pick a start and end time and get an English summary: the important details (deadlines, exams, payments, links), who said what, and what you need to do. Any single message can be translated too.
 
 Behind it is an LLM backend that understands Telugu the way people actually type it: in English letters, mixed with English ("Telglish"), with no fixed spelling, in any dialect. It comes with a hand-reviewed dataset and an evaluation pipeline that measures how well it really works.
@@ -83,7 +85,7 @@ The first run found real failure modes: answers cut off by hidden model "thinkin
 - **Rate limiting** per visitor and globally, so a public demo can't drain the API quota
 - **300-sentence Telglish dataset**, LLM-drafted and reviewed by a native speaker, with a local review tool ([data/README.md](data/README.md))
 - **Evaluation pipeline:** detection accuracy, chrF, LLM-as-a-judge, per-category scores, strategy experiments
-- **77 Python tests + 6 JavaScript tests** (offline, demo mode), GitHub Actions CI, Docker image, one-click Render deploy
+- **77 Python tests + 6 JavaScript tests** (offline, demo mode), GitHub Actions CI, Docker image, Vercel deploy
 
 ## How it works
 
@@ -202,7 +204,7 @@ docker build -t bhashify . && docker run -p 8000:8000 --env-file .env bhashify
 
 ### Deploy
 
-On [Render](https://render.com), choose **New → Blueprint**, pick this repo, and paste your Groq key when asked. [render.yaml](render.yaml) sets up the Docker service, health check and rate limits.
+The live site runs on [Vercel](https://vercel.com): import this repo, add `GROQ_API_KEY`, `GEMINI_API_KEY` and `TRUST_PROXY=1` as environment variables, and deploy. Every push to `main` redeploys. [vercel.json](vercel.json) gives the function up to 60 s (long summaries), and [.vercelignore](.vercelignore) keeps docs, tests and eval data out of the upload. The `Dockerfile` runs it on any Docker host instead.
 
 ## Project structure
 

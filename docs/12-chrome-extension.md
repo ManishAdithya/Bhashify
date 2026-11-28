@@ -51,8 +51,8 @@ Forgetting it is the classic extension bug: the caller gets `undefined`.
 ## 12.5 Permissions and privacy
 
 - `host_permissions` lists the sites the extension may read (`web.whatsapp.com`) and the server it
-  may call. The zip downloaded from the website adds that website's own address, so a copy hosted on
-  Vercel or Render calls itself.
+  may call. The zip downloaded from the website adds that website's own address, so a copy hosted
+  anywhere calls itself.
 - `optional_host_permissions` lets a user point the extension at another server from Settings;
   Chrome asks them first.
 - Nothing is read until a click. Only the open chat, only the chosen period. The server keeps

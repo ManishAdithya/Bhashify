@@ -16,4 +16,3 @@ tests/
 tools/
 data/cache/
 Dockerfile
-render.yaml

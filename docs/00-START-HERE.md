@@ -16,7 +16,7 @@ A **Large Language Model (LLM)** like GPT-OSS or Llama is a program that has rea
 | 4 | [04-backend-fastapi.md](04-backend-fastapi.md) | APIs, HTTP, JSON, FastAPI, Pydantic validation, env vars and secrets | `app/main.py` |
 | 5 | [05-code-mixing-and-transliteration.md](05-code-mixing-and-transliteration.md) | The actual NLP problem: romanization, code-mixing, dialects; LLM detection and retrieval | `app/detect.py`, `app/retrieval.py` |
 | 6 | [06-evaluation.md](06-evaluation.md) | How to measure quality: test splits, chrF, LLM-as-a-judge and its biases, data leakage | `eval/run_eval.py`, `eval/RESULTS.md` |
-| 7 | [07-deployment.md](07-deployment.md) | Docker, hosting, rate limits, CI, security basics | `Dockerfile`, `render.yaml`, `app/ratelimit.py` |
+| 7 | [07-deployment.md](07-deployment.md) | Docker, hosting, rate limits, CI, security basics | `vercel.json`, `Dockerfile`, `app/ratelimit.py` |
 | 8 | [08-code-walkthrough.md](08-code-walkthrough.md) | Follow one request through every file, line by line | everything |
 | 9 | [09-glossary.md](09-glossary.md) | Every buzzword in one place | — |
 | 10 | [10-resources.md](10-resources.md) | Hand-picked free courses, videos, papers | — |
@@ -32,7 +32,7 @@ A **Large Language Model (LLM)** like GPT-OSS or Llama is a program that has rea
 | 5–6 | Read doc 4 and doc 8. Open `http://localhost:8000/docs` and call each endpoint by hand. |
 | 7–8 | Read doc 5. Try `similar_examples()` in a Python shell and test spelling variants in the UI. |
 | 9–10 | Read doc 6 and `eval/RESULTS.md`. Run `python -m eval.run_eval --limit 20 --judge` and read the failures. |
-| 11–12 | Read doc 7. Deploy it on Render so you have a live link for your resume. |
+| 11–12 | Read doc 7. Deploy it on Vercel so you have a live link for your resume. |
 | 13–14 | Read doc 11. Pick one extension idea and build it. Practise explaining the project out loud. |
 
 ## Prerequisites (and where to get them fast)

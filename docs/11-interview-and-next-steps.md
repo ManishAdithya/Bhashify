@@ -63,7 +63,7 @@
 ## 11.5 Make the GitHub repo shine
 
 - A GIF of streaming at the top of the README (record with ScreenToGif on Windows).
-- A live demo link (Render, see doc 7).
+- A live demo link (Vercel, see doc 7).
 - The results table and `eval/RESULTS.md`, including what *didn't* work.
 - A green CI badge (already set up in `.github/workflows/tests.yml`).
 - Clean commit messages ("Add similar-example retrieval and measure its effect", not "update").

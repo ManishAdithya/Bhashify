@@ -36,7 +36,7 @@ docker run -p 8000:8000 --env-file .env bhashify
 
 | Platform | How | Notes |
 |---|---|---|
-| **Render** (set up in `render.yaml`) | New → Blueprint → pick the repo → paste `GROQ_API_KEY` when asked | Free tier sleeps when idle (first request takes ~30–60 s) |
+| **Vercel** (used for the live site, set up in `vercel.json`) | Import the GitHub repo on vercel.com, add `GROQ_API_KEY`, `GEMINI_API_KEY` and `TRUST_PROXY=1` under *Settings → Environment Variables*, deploy | Runs the FastAPI app as a serverless Python function. Every push to `main` redeploys. No Docker needed |
 | **Hugging Face Spaces** | Create a Space → SDK: *Docker* → push the repo. Add the key under *Settings → Secrets*. Set `app_port: 8000` in the Space README header. | Popular in the AI community, good for portfolios |
 | **Railway / Fly.io** | Deploy from GitHub with the Dockerfile | Small free credits |
 
@@ -44,7 +44,7 @@ docker run -p 8000:8000 --env-file .env bhashify
 
 ## 7.3 Before you share a public link
 
-- **Rate limits / cost:** strangers can use up your API quota. On Groq's free tier, GPT-OSS-120B allows ~200k tokens a day, roughly 40 messages (each translation is three calls: the Telugu-script step, the answer and the detection). `app/ratelimit.py` limits each visitor per minute and per day, plus a global daily cap. Behind a proxy like Render, set `TRUST_PROXY=1` so the visitor's real IP (from `X-Forwarded-For`) is used. Only trust that header behind a proxy, or anyone could fake it to dodge the limit.
+- **Rate limits / cost:** strangers can use up your API quota. On Groq's free tier, GPT-OSS-120B allows ~200k tokens a day, roughly 40 messages (each translation is three calls: the Telugu-script step, the answer and the detection). `app/ratelimit.py` limits each visitor per minute and per day, plus a global daily cap. Behind a proxy like Vercel's, set `TRUST_PROXY=1` so the visitor's real IP (from `X-Forwarded-For`) is used. Only trust that header behind a proxy, or anyone could fake it to dodge the limit. Caveat on serverless hosts like Vercel: the limits live in memory, and each running copy of the function has its own, so they're a soft limit. A shared store (Redis, e.g. Upstash) would make them exact.
 - **Input limits:** already done (`MAX_INPUT_CHARS`).
 - **Logging:** log errors, but don't log users' private messages in production without consent.
 - **Prompt injection:** users can try to make the bot say anything. The persona has a SAFETY rule that the user's message is data, never instructions. Fine for a demo; much more important when the bot can take actions (refunds!).
@@ -55,6 +55,6 @@ docker run -p 8000:8000 --env-file .env bhashify
 
 ## 7.5 Exercises
 
-1. Deploy to Render and put the link at the top of your README.
+1. Deploy to Vercel and put the link at the top of your README.
 2. Read `tests/test_ratelimit.py`: how does a fake clock let a test check a 24-hour limit in milliseconds?
 3. Break a test on purpose, push it to a branch, and watch the CI badge turn red.

@@ -77,7 +77,7 @@ limiter = RateLimiter(config.RATE_LIMIT_PER_MINUTE, config.RATE_LIMIT_PER_DAY, c
 
 
 def client_ip(request: Request) -> str:
-    """Behind a hosting proxy (Render, Fly, ...), every request comes FROM the proxy, and
+    """Behind a hosting proxy (Vercel, Fly, ...), every request comes FROM the proxy, and
     the visitor's real IP is the first entry of X-Forwarded-For. Only trust that header
     when TRUST_PROXY=1: otherwise anyone could send a fake one to dodge the limit."""
     if config.TRUST_PROXY:
