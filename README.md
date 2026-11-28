@@ -12,9 +12,9 @@ Behind it is an LLM backend that understands Telugu the way people actually type
 
 > *"repu jarigalsina mid exam monday ki postpone ayindi"* → **"Saturday's mid exam is postponed to Monday, 30 Nov."**
 
-<img src="docs/extension-summary.jpg" alt="The Bhashify side panel next to WhatsApp Web: an English summary of a class group with the overview and important details (a postponed exam, a payment deadline, a shared link)" width="380">
+![Demo: the Bhashify side panel summarizes a Telugu class group in English (a postponed exam, a payment deadline, what you need to do), shows the messages it left out, then translates a message inside the chat](docs/demo.gif)
 
-*The side panel, summarizing a made-up class group.*
+*A made-up class group; the summary and translations are real output from Bhashify. [Higher-quality video](https://bhashify.vercel.app/#demo) · regenerate it with [tools/demo](tools/demo/README.md).*
 
 ## The WhatsApp extension
 

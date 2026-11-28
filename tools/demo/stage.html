@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bhashify demo stage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Telugu:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* 1280x720 stage. #scene is "the screen" (zoomed by the camera); #overlay holds the
+     cursor, captions and title cards at a constant size on top. */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #07080b; }
+  #viewport { position: relative; width: 1280px; height: 720px; overflow: hidden; }
+  #scene {
+    position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(255,122,47,.16), transparent 60%),
+      radial-gradient(700px 420px at -5% 110%, rgba(255,181,71,.08), transparent 60%), #0a0b0e;
+  }
+  .scene-watermark { position: absolute; right: -10px; bottom: -40px; font: 700 230px/1 "Noto Sans Telugu", "Nirmala UI";
+    color: transparent; -webkit-text-stroke: 1px rgba(255,122,47,.16); pointer-events: none; }
+  #win { position: absolute; left: 40px; top: 30px; width: 1200px; height: 660px; border-radius: 14px; overflow: hidden;
+    background: #121419; border: 1px solid #2a2f3a; box-shadow: 0 40px 90px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.02) inset; }
+  #bar { height: 44px; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: #181b22; border-bottom: 1px solid #252a34; }
+  .dots { display: flex; gap: 7px; } .dots i { width: 11px; height: 11px; border-radius: 50%; background: #3a404c; }
+  .url { flex: 1; height: 28px; border-radius: 999px; background: #0f1115; border: 1px solid #252a34; display: flex; align-items: center;
+    gap: 8px; padding: 0 14px; font: 500 13px Inter, "Segoe UI", sans-serif; color: #aeb5c0; }
+  .url svg { width: 12px; height: 12px; fill: #6b7380; }
+  .tb { display: flex; gap: 10px; align-items: center; }
+  .tb .ghost { width: 18px; height: 18px; border-radius: 5px; background: #2a2f3a; }
+  #exticon { width: 26px; height: 26px; border-radius: 7px; display: block; }
+  #body { position: absolute; left: 0; top: 44px; right: 0; bottom: 0; }
+  #chat { position: absolute; left: 0; top: 0; height: 100%; border: 0; background: #0b141a; }
+  #side { position: absolute; top: 0; height: 100%; width: 400px; background: #0a0b0e; border-left: 1px solid #2a2f3a; overflow: hidden; }
+  #side-head { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #15171d; border-bottom: 1px solid #252a34;
+    font: 600 12.5px Inter, "Segoe UI", sans-serif; color: #c8ced8; }
+  #side-head img { width: 16px; height: 16px; border-radius: 4px; }
+  #panel { position: absolute; left: 0; top: 36px; width: 400px; height: calc(100% - 36px); border: 0; background: #0a0b0e; }
+
+  #overlay { position: absolute; inset: 0; pointer-events: none; }
+  #cursor { position: absolute; left: 0; top: 0; width: 26px; height: 26px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  #ripple { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+    border: 3px solid #ff7a2f; opacity: 0; }
+  #caption { position: absolute; left: 50%; bottom: 34px; max-width: 980px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px; padding: 13px 22px 13px 14px; border-radius: 16px;
+    background: rgba(10,11,14,.88); border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(10px);
+    box-shadow: 0 18px 40px -16px rgba(0,0,0,.9); opacity: 0; white-space: nowrap; }
+  #caption .step { width: 34px; height: 34px; flex: none; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #ff7a2f, #ffb547); color: #0b0c0f; font: 800 15px "Bricolage Grotesque", Inter, sans-serif; }
+  #caption .txt { font: 600 21px Inter, "Segoe UI", sans-serif; color: #f2f4f7; letter-spacing: -0.01em; }
+  #caption .txt b { color: #ffb547; font-weight: 600; }
+
+  .card { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; opacity: 0;
+    background: radial-gradient(900px 520px at 50% 0%, rgba(255,122,47,.20), transparent 65%), #0a0b0e; }
+  .card .wm { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%); font: 700 330px/1 "Noto Sans Telugu", "Nirmala UI";
+    color: transparent; -webkit-text-stroke: 1.5px rgba(255,122,47,.18); }
+  .card .inner { position: relative; }
+  .mark { display: inline-grid; place-items: center; width: 84px; height: 84px; border-radius: 24px;
+    background: linear-gradient(135deg, #ff7a2f, #ffb547); color: #0b0c0f; font: 700 50px "Noto Sans Telugu", "Nirmala UI";
+    box-shadow: 0 20px 50px -14px #ff7a2f; }
+  .card h1 { margin: 22px 0 0; font: 800 64px/1 "Bricolage Grotesque", Inter, sans-serif; letter-spacing: -0.035em; color: #eef0f3; }
+  .card p { margin: 16px 0 0; font: 600 26px Inter, sans-serif; color: #aeb5c0; letter-spacing: -0.01em; }
+  .card p .hl { background: linear-gradient(100deg, #ff7a2f, #ffb547); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card .url-pill { display: inline-block; margin-top: 28px; padding: 10px 22px; border-radius: 999px; font: 500 20px "JetBrains Mono", monospace;
+    color: #0b0c0f; background: linear-gradient(135deg, #ff7a2f, #ffb547); }
+  .card .tag { margin-top: 14px; font: 500 14px "JetBrains Mono", monospace; color: #6b7380; letter-spacing: .12em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="scene">
+    <div class="scene-watermark">తెలుగు</div>
+    <div id="win">
+      <div id="bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="url"><svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm-3 8V7a3 3 0 016 0v3z"/></svg>web.whatsapp.com</div>
+        <div class="tb"><span class="ghost"></span><img id="exticon" src="/extension/icons/icon48.png" alt=""></div>
+      </div>
+      <div id="body">
+        <iframe id="chat" src="/tools/demo/chat.html"></iframe>
+        <div id="side">
+          <div id="side-head"><img src="/extension/icons/icon32.png" alt="">Bhashify for WhatsApp</div>
+          <iframe id="panel" src="/extension/sidepanel.html"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div id="ripple"></div>
+    <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2.5l15.5 9.2-6.6 1.5 3.9 7.3-2.9 1.5-3.9-7.3L5.3 19z" fill="#fff" stroke="#0b0c0f" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    <div id="caption"><span class="step">1</span><span class="txt"></span></div>
+    <div class="card" id="title">
+      <div class="wm">తెలుగు</div>
+      <div class="inner">
+        <span class="mark">అ</span>
+        <h1>Bhashify</h1>
+        <p>Your Telugu group chat, <span class="hl">in English.</span></p>
+        <div class="tag">Chrome extension · WhatsApp Web</div>
+      </div>
+    </div>
+    <div class="card" id="outro">
+      <div class="wm">తెలుగు</div>
+      <div class="inner">
+        <span class="mark">అ</span>
+        <h1>Never miss what the group said.</h1>
+        <p>Summaries · who said what · translations</p>
+        <div class="url-pill">bhashify.vercel.app</div>
+        <div class="tag">Free Chrome extension</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/tools/demo/director.js"></script>
+</body>
+</html>

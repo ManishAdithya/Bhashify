@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Telugu:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=5" />
+  <link rel="stylesheet" href="/static/style.css?v=6" />
 </head>
 <body>
   <header class="topbar">
@@ -52,6 +52,17 @@
   </section>
 
   <main class="page">
+    <!-- ------------------------------------------------------------ demo video -->
+    <section class="section demo-video" id="demo" aria-label="Demo video">
+      <div class="video-frame">
+        <video autoplay muted loop playsinline preload="metadata" poster="/static/demo-poster.jpg"
+               aria-label="Demo: Bhashify summarizes a Telugu class group in English, then translates a message">
+          <source src="/static/demo.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <p class="video-note">A made-up class group. The summary and translations are real output from Bhashify.</p>
+    </section>
+
     <!-- ------------------------------------------------------------ who it's for -->
     <section class="section" id="for">
       <div class="section-head">
@@ -209,6 +220,6 @@
     <span>Not affiliated with WhatsApp or Meta.</span>
   </footer>
 
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>
