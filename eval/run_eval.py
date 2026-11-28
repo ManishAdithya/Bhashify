@@ -147,25 +147,69 @@ async def eval_detection(rows: list[dict], negatives: list[dict]) -> dict:
     return {"accuracy": round(acc, 3), "n": len(items), "misses": [m["id"] for m in misses]}
 
 
-async def eval_translation(rows: list[dict], model: str, use_judge: bool, judge_model: str) -> dict:
-    print(f"\n2) Translation with {model} ({len(rows)} test rows)")
+RESULT_KEYS = ("hypothesis", "seconds", "chrf", "judge_score", "judge_reason")
+
+
+def load_checkpoint(path: Path | None) -> dict[str, dict]:
+    """Rows finished in an earlier run, keyed by id (one JSON object per line; later lines win)."""
+    if not path or not path.exists():
+        return {}
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return {d["id"]: d for d in (json.loads(line) for line in lines if line.strip())}
+
+
+def save_row(path: Path | None, row: dict) -> None:
+    if path:
+        with path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"id": row["id"], **{k: row[k] for k in RESULT_KEYS if k in row}},
+                               ensure_ascii=False) + "\n")
+
+
+async def eval_translation(rows: list[dict], model: str, use_judge: bool, judge_model: str,
+                           checkpoint: Path | None = None, max_new: int = 0) -> dict:
+    """With a checkpoint, every finished row is saved at once, so a run stopped by the
+    free tier's daily token limit continues where it left off when started again."""
+    done = load_checkpoint(checkpoint)
     for r in rows:
-        try:
-            hyp, secs = await with_retry(lambda: run_mode("translate", r["text"], model))
-        except LLMError as exc:
-            print(f"   {r['id']}: ERROR {exc}")
+        if r["id"] in done:
+            r.update({k: v for k, v in done[r["id"]].items() if k in RESULT_KEYS})
+    print(f"\n2) Translation with {model} ({len(rows)} test rows"
+          + (f", {sum('hypothesis' in r for r in rows)} already done in {checkpoint.name}" if done else "") + ")")
+    new = 0
+    for r in rows:
+        needs_translation = "hypothesis" not in r
+        needs_judge = use_judge and not isinstance(r.get("judge_score"), (int, float))
+        if not (needs_translation or needs_judge):
             continue
-        r.update(hypothesis=hyp, seconds=round(secs, 2), chrf=round(chrf(hyp, r["reference"]), 1))
-        if use_judge:
+        if max_new and new >= max_new:
+            print(f"   stopping after {max_new} new rows (--max-new); run again to continue")
+            break
+        if needs_translation:
             try:
-                j = await with_retry(lambda: judge(r["text"], r["reference"], hyp, judge_model))
+                hyp, secs = await with_retry(lambda: run_mode("translate", r["text"], model))
+            except LLMError as exc:
+                if "Daily limit" in str(exc):
+                    print(f"   {r['id']}: daily token limit reached; run again later to continue")
+                    break
+                print(f"   {r['id']}: ERROR {exc}")
+                continue
+            r.update(hypothesis=hyp, seconds=round(secs, 2), chrf=round(chrf(hyp, r["reference"]), 1))
+            new += 1
+        if needs_judge:
+            try:
+                j = await with_retry(lambda: judge(r["text"], r["reference"], r["hypothesis"], judge_model))
                 r.update(judge_score=j.get("score"), judge_reason=j.get("reason"))
             except LLMError as exc:
-                r["judge_error"] = str(exc)
+                print(f"   {r['id']}: judge failed ({exc}); it will be re-judged next run")
+        save_row(checkpoint, r)
         flag = "  ⚠" if isinstance(r.get("judge_score"), (int, float)) and r["judge_score"] <= 3 else ""
         print(f"   {r['id']:9} chrF={r['chrf']:5.1f}"
-              f"{'  judge=' + str(r.get('judge_score')) if use_judge else ''}{flag}  → {hyp}")
+              f"{'  judge=' + str(r.get('judge_score')) if use_judge else ''}{flag}  → {r['hypothesis']}")
         await asyncio.sleep(0.3)
+
+    remaining = sum("hypothesis" not in r for r in rows)
+    if remaining:
+        print(f"\n   PARTIAL: {remaining} of {len(rows)} rows not translated yet")
 
     scored = [r for r in rows if "chrf" in r]
     judged = [r for r in scored if isinstance(r.get("judge_score"), (int, float))]
@@ -227,6 +271,9 @@ async def main() -> None:
     ap.add_argument("--limit", type=int, default=0, help="only use the first N test rows (quick runs)")
     ap.add_argument("--skip-detection", action="store_true")
     ap.add_argument("--no-pivot", action="store_true", help="translate directly, without the Telugu-script step")
+    ap.add_argument("--checkpoint", type=Path, default=None,
+                    help="save each finished row to this .jsonl file and skip rows already in it")
+    ap.add_argument("--max-new", type=int, default=0, help="translate at most N new rows this run")
     ap.add_argument("--retrieval-k", type=int, default=config.RETRIEVAL_K,
                     help="similar pool examples per message (0 = off, to measure retrieval's effect)")
     args = ap.parse_args()
@@ -251,7 +298,9 @@ async def main() -> None:
                     "date": time.strftime("%Y-%m-%d %H:%M")}
     if not args.skip_detection:
         report["detection"] = await eval_detection(rows, negatives)
-    report["translation"] = await eval_translation(rows, args.model, args.judge, args.judge_model)
+    report["translation"] = await eval_translation(rows, args.model, args.judge, args.judge_model,
+                                                   args.checkpoint, args.max_new)
+    report["translation"]["complete"] = all("hypothesis" in r for r in rows)
     if args.native:
         report["native"] = await eval_native(args.native, args.model)
     report["rows"] = rows

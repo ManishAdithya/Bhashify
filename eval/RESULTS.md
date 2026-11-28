@@ -81,13 +81,38 @@ Each strategy was re-run on the failing sentences and graded by the same judge. 
 | Failing sentences fixed | 5 / 17 | (not re-run, to save quota) |
 | Correct sentences kept correct | **10 / 10** | 10 / 10 |
 
-**Combined: the pivot fixed 13 of the 37 failing sentences and broke none of the 10 checked.** Subtracting the ~10% luck rate from round 1 (about 4 sentences), that's roughly **+9 sentences, an estimated ~80% correct overall** (from 73.6%). This is an *estimate* until a full 140-sentence run confirms it.
+**Combined: the pivot fixed 13 of the 37 failing sentences and broke none of the 10 checked.** Subtracting the ~10% luck rate from round 1 (about 4 sentences), that's roughly **+9 sentences, an estimated ~80% correct overall** (from 73.6%). That estimate was checked with a full run (below).
 
 **What no strategy fixed: dialect vocabulary.** In round 2, all 5 Andhra sentences, 3 of 4 Telangana and both Rayalaseema sentences stayed wrong (`aadu… ethatledu`, `sanchi pattuko`, `kodi pandelu`, `yerugudu`). The model doesn't know these words in any script, so prompting can't help. A model with more Telugu knowledge, or fine-tuning, could.
 
 **Trade-off:** the pivot makes two model calls one after the other. The answer starts streaming only after the Telugu-script step, and each translation uses about twice the tokens. Measured times in this experiment are inflated by rate-limit waits, so they aren't reported.
 
-**Decision:** the pivot is now **on by default in Translate mode** (`app/pipeline.py`, switch off with `TRANSLATE_PIVOT=0`). The estimated gain still needs a full 140-sentence confirmation run.
+**Decision:** the pivot is now **on by default in Translate mode** (`app/pipeline.py`, switch off with `TRANSLATE_PIVOT=0`). The full run below confirms a smaller gain than estimated.
+
+### Full 140-sentence confirmation run
+
+All 140 test sentences, with the pivot and retrieval on (the app's default), graded by the same judge. The run was split over two days by the daily token limit, using `--checkpoint` to resume.
+
+| | Direct (with retrieval) | **Pivot** (with retrieval) |
+|---|---|---|
+| **Correct meaning** (judge ≥ 4) | 73.6% (103/140) | **77.1%** (108/140) |
+| Average judge score (1–5) | 4.01 | 4.14 |
+| chrF (0–100) | 70.4 | 71.5 |
+
+**Net +5 sentences: 11 fixed, 6 broken.** That's less than the ~+9 estimated from the targeted experiment. The experiment only checked 10 correct sentences for breakage. On all 103, the pivot broke 6 (`col-06`, `off-02`, `mov-12`, `emo-06`, `long-04`, `long-10`), for mixed reasons: misread words (`reviews baaledu` → "there are no reviews", `godava` → "a mess" instead of "a fight"), a flipped request (`notes pampava?` → "Should I send the notes?"), and details added to longer messages ("but I'll manage", "today"). A ±5 swing is close to run-to-run noise (retrieval moved 6 sentences each way), so the honest summary is: **a small, likely real gain**, consistent with the targeted experiment's direction.
+
+| Category | Direct | Pivot |
+|---|---|---|
+| Health | 3.57 | **4.14** |
+| Shopping / delivery | 3.86 | **4.29** |
+| Friends' slang | 3.86 | **4.29** |
+| Daily chat | 3.00 | 3.29 |
+| Telangana dialect | 3.00 | 3.29 |
+| Andhra dialect | 2.86 | 3.00 |
+| College / exams | 3.71 | **3.29** ↓ |
+| Long, messy messages | 4.43 | **4.14** ↓ |
+
+The rest moved by at most 0.3. Latency isn't reported, because rate-limit waits during the run inflated it.
 
 *Note:* between rounds, a prompt-injection safety rule was added to the system prompt. It doesn't concern translation content, but the two rounds didn't use byte-identical prompts.
 
@@ -119,6 +144,7 @@ python -m eval.run_eval --judge --retrieval-k 0     # without retrieval
 python -m eval.run_eval --judge                     # with retrieval (default k = 4)
 python -m eval.run_eval --native 50                 # Telugu-script mode
 python -m eval.compare_strategies eval/results/<run>.json
+python -m eval.run_eval --judge --skip-detection --checkpoint eval/results/full.jsonl  # resumable
 ```
 
-A full 140-sentence run with a judge uses roughly 200k tokens, about one day of Groq's free tier.
+A full 140-sentence run with a judge uses roughly 200k tokens, about one day of Groq's free tier. With `--checkpoint`, a run stopped by the limit continues where it left off when started again.

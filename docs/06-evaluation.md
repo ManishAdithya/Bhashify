@@ -79,7 +79,7 @@ The point of an eval is to compare versions. Two examples from this project:
 | Change | Result | Lesson |
 |---|---|---|
 | Add retrieval of similar examples | 73.6% → 73.6% (6 fixed, 6 broken) | An idea that sounds great can be neutral. Measure, don't assume. |
-| "Pivot": convert to Telugu script first, then translate | fixed 8 of 20 failures vs 2 by luck (partial run) | Promising, but you must also check it doesn't break correct answers |
+| "Pivot": convert to Telugu script first, then translate | fixed 8 of 20 failures vs 2 by luck (targeted run); full run: 73.6% → 77.1% (11 fixed, 6 broken) | A targeted experiment overestimates: it barely checked for breakage. Confirm on the full set |
 
 Note the **luck baseline**: re-running the *same* setup fixed 2 of 20 failures purely by chance, because the model isn't deterministic. Without that baseline, every strategy would look 2 points better than it is.
 

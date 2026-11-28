@@ -20,15 +20,15 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 
 | | |
 |---|---|
-| **Correct meaning** (graded by a separate judge model) | **73.6%** translating directly · **~80% estimated** with the Telugu-script step (now the default; full confirmation run pending) |
+| **Correct meaning** (graded by a separate judge model) | **77.1%** with the Telugu-script step (the default) · 73.6% translating directly |
 | Telugu-script input | 100% (7/7) |
-| Weakest areas | dialects (Andhra 2.9/5, Telangana 3.0/5) and everyday chat |
+| Weakest areas | dialects (Andhra 3.0/5, Telangana 3.3/5), everyday chat and college slang (3.3/5) |
 | Time to first word | ~1.6 s with the Telugu-script step (~0.8 s without) |
 
 **What the evaluation found:**
 - **Most errors are vocabulary gaps, not slang.** The model doesn't know common verbs in romanized form: `lechaledu` (woke up) became "fell asleep", `vandutunnav` (cooking) became "bringing".
 - **Retrieving similar examples was neutral overall** (6 sentences fixed, 6 broken), with small gains on dialects. It's kept for those gains.
-- **Converting to Telugu script before translating** fixed 13 of the 37 failing sentences (~9 after subtracting luck) and broke none of 10 correct ones, an estimated ~80% overall. **It's now on by default in Translate mode**, at the cost of a second model call. Dialect vocabulary stays unfixed by any prompting strategy.
+- **Converting to Telugu script before translating** raised accuracy from 73.6% to **77.1%** on the full test set (11 sentences fixed, 6 broken). That's smaller than the ~80% a targeted experiment predicted, and close to run-to-run noise, but it held up. **It's on by default in Translate mode**, at the cost of a second model call. Dialect vocabulary stays unfixed by any prompting strategy.
 - **A model grading its own answers overstated accuracy by 30 points** (80% vs 50% in a pilot), so translations are graded by a different model with a strict, meaning-by-meaning prompt.
 
 ## Features
@@ -42,7 +42,7 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 - **Rate limiting** per visitor and globally, so a public demo can't drain the API quota
 - **300-sentence Telglish dataset**, LLM-drafted and reviewed by a native speaker, with a local review tool ([data/README.md](data/README.md))
 - **Evaluation pipeline:** detection accuracy, chrF, LLM-as-a-judge, per-category scores, strategy experiments
-- **42 automated tests** (run offline in demo mode), GitHub Actions CI, Docker image, one-click Render deploy
+- **46 automated tests** (run offline in demo mode), GitHub Actions CI, Docker image, one-click Render deploy
 
 ## How it works
 
@@ -79,7 +79,7 @@ Browser ──POST /api/translate/stream──▶ FastAPI
 
 ## Limitations
 
-- **73.6% means about 1 in 4 translations loses meaning**, mostly on everyday verbs and dialect words.
+- **77% means about 1 in 4–5 translations loses meaning**, mostly on everyday verbs and dialect words.
 - **The test sentences were LLM-drafted** (then reviewed by a native speaker). They're cleaner than real chat, so the score is an upper bound.
 - **Free-tier API limits:** about 200k tokens/day, and each translation now takes 3 model calls (script, answer, detection), so that's roughly 40 messages a day. The public demo is rate-limited accordingly.
 - **The Telugu-script step adds latency** (~0.8 s before the first word) and doesn't fix dialect words the model has never learned.
@@ -156,8 +156,8 @@ On [Render](https://render.com), choose **New → Blueprint**, pick this repo, a
 
 ## Roadmap
 
-- [x] Test a Telugu-script pivot and adopt it (estimated +6 points; see eval/RESULTS.md)
-- [ ] Confirm the pivot with a full 140-sentence run
+- [x] Test a Telugu-script pivot and adopt it (+3.5 points on the full test set; see eval/RESULTS.md)
+- [x] Confirm the pivot with a full 140-sentence run (77.1%)
 - [ ] Add real chat messages to the test set and report their score separately
 - [ ] Compare with a stronger or Indic-specialised model
 - [ ] Fine-tune a small model on Telglish → English pairs and compare it with prompting
