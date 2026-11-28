@@ -14,6 +14,7 @@ RUN pip install -r requirements.txt
 COPY app ./app
 COPY static ./static
 COPY data/telglish.jsonl ./data/telglish.jsonl
+COPY data/kb ./data/kb
 
 # Don't run as root: if the app were ever compromised, the attacker gets far less.
 RUN useradd --create-home appuser

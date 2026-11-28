@@ -137,3 +137,22 @@ def test_agent_notes_are_ignored_wherever_they_are():
 
 def test_decline_may_cite_the_support_contact_article():
     assert declined("Aa information ledu andi. Help lo chat cheyandi [kb-25]. [no-source]")
+
+
+def test_embedding_cache_survives_a_read_only_disk(monkeypatch, tmp_path):
+    """On Vercel only the temp folder is writable: the cache must fall back, not crash."""
+    articles = load_kb()[:3]
+    calls = []
+
+    async def fake_embed(texts, model=None):
+        calls.append(len(texts))
+        return [[float(i)] for i in range(len(texts))]
+
+    blocked = tmp_path / "file-not-folder"
+    blocked.write_text("x")                       # mkdir under a file fails with OSError
+    monkeypatch.setattr(kb, "embed", fake_embed)
+    monkeypatch.setattr(kb, "CACHE_DIR", blocked / "cache")
+    monkeypatch.setattr(kb.tempfile, "gettempdir", lambda: str(tmp_path / "tmp"))
+    assert run(KnowledgeBase(articles).doc_vectors()) == [[0.0], [1.0], [2.0]]
+    assert run(KnowledgeBase(articles).doc_vectors()) == [[0.0], [1.0], [2.0]]
+    assert calls == [3]                           # second instance read the /tmp cache

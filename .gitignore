@@ -6,3 +6,5 @@ venv/
 .pytest_cache/
 eval/results/
 data/cache/
+
+.vercel

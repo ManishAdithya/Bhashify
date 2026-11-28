@@ -29,6 +29,7 @@ import hashlib
 import json
 import math
 import re
+import tempfile
 from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
@@ -119,17 +120,27 @@ class KnowledgeBase:
         return self._ranked(self.bm25.scores(query), k)
 
     async def doc_vectors(self) -> list[list[float]]:
-        """Article embeddings, computed once and cached on disk (data/cache/, not in git)."""
+        """Article embeddings, computed once and cached on disk (data/cache/, not in git).
+
+        Serverless hosts like Vercel have a read-only disk except the temp folder, so the
+        cache falls back to it; if no folder is writable, the vectors just stay in memory."""
         if self._doc_vectors is None:
             texts = [f"{a.title}\n{a.text}" for a in self.articles]
             digest = hashlib.sha1((config.EMBED_MODEL + "\n".join(texts)).encode()).hexdigest()[:12]
-            cache = CACHE_DIR / f"kb_embeddings_{digest}.json"
-            if cache.exists():
-                self._doc_vectors = json.loads(cache.read_text(encoding="utf-8"))
+            name = f"kb_embeddings_{digest}.json"
+            folders = [CACHE_DIR, Path(tempfile.gettempdir()) / "bhashify"]
+            cached = next((d / name for d in folders if (d / name).exists()), None)
+            if cached:
+                self._doc_vectors = json.loads(cached.read_text(encoding="utf-8"))
             else:
                 self._doc_vectors = await embed(texts)
-                CACHE_DIR.mkdir(parents=True, exist_ok=True)
-                cache.write_text(json.dumps(self._doc_vectors), encoding="utf-8")
+                for folder in folders:
+                    try:
+                        folder.mkdir(parents=True, exist_ok=True)
+                        (folder / name).write_text(json.dumps(self._doc_vectors), encoding="utf-8")
+                        break
+                    except OSError:
+                        continue
         return self._doc_vectors
 
     async def embedded(self, query: str, k: int) -> list[Hit]:
