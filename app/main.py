@@ -279,6 +279,20 @@ def download_extension(request: Request):
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
+# Installable web app (PWA). The service worker must be served from the site root so it can
+# control every page; no-cache so browsers pick up a new version on the next visit.
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    return FileResponse(STATIC_DIR / "sw.js", media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def web_manifest():
+    return FileResponse(STATIC_DIR / "manifest.webmanifest", media_type="application/manifest+json",
+                        headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/", include_in_schema=False)
 def index():
     # no-cache: browsers re-check the page on every visit, so a new deploy shows up at once.

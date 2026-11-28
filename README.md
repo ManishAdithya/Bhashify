@@ -30,6 +30,8 @@ Behind it is an LLM backend that understands Telugu the way people actually type
 
 **Install:** download the zip from the website (it is set up for the server you download it from), unzip it, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the folder. Then open WhatsApp Web and click the అ icon. Works in Chrome, Edge and Brave 116+.
 
+**Or install the website as an app:** on [bhashify.vercel.app](https://bhashify.vercel.app), click **Install app** (Chrome, Edge, Android) or use Share → **Add to Home Screen** (iPhone). It opens in its own window and works offline (a web app manifest plus a service worker).
+
 **Privacy:** nothing is read until you click Summarize or Translate, only the open chat and the chosen period are read, and the server doesn't store messages. Group members' names are sent so the summary can say who said what.
 
 ## The problem
@@ -221,7 +223,7 @@ The live site runs on [Vercel](https://vercel.com): import this repo, add `GROQ_
 │   ├── llm.py        # model calls: streaming, JSON mode, demo mode
 │   ├── main.py       # FastAPI server + SSE streaming endpoint
 │   └── config.py     # settings from environment variables
-├── static/           # website: what the extension does and how to install it
+├── static/           # website (installable web app: manifest + service worker), demo video
 ├── data/             # Telglish dataset, help-centre articles, support questions
 ├── eval/             # evaluation, strategy experiments, RESULTS.md
 ├── tools/            # local dataset review tool, icon generator

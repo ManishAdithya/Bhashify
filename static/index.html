@@ -9,7 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Telugu:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=6" />
+  <link rel="stylesheet" href="/static/style.css?v=8" />
+  <!-- installable web app -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0a0b0e" />
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Bhashify" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 </head>
 <body>
   <header class="topbar">
@@ -20,9 +27,18 @@
     <nav class="topnav">
       <span id="status" class="status" title="Bhashify server"><span class="dot"></span><span id="status-text">connecting…</span></span>
       <a class="navlink" href="#features">Features</a>
-      <a class="navlink" href="#install">Install</a>
+      <a class="navlink" href="#install">Get the extension</a>
       <a class="navlink" href="https://github.com/ManishAdithya/Bhashify" target="_blank" rel="noopener">GitHub</a>
+      <button id="install-app" class="btn install" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg>
+        Install app
+      </button>
     </nav>
+    <div id="ios-tip" class="ios-tip" role="dialog" aria-label="Install on iPhone" hidden>
+      <b>Install Bhashify</b>
+      <span>Tap <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> <b>Share</b> in Safari, then <b>Add to Home Screen</b>.</span>
+      <button type="button" class="ios-close" aria-label="Close">×</button>
+    </div>
   </header>
 
   <!-- ------------------------------------------------------------ hero -->
@@ -220,6 +236,6 @@
     <span>Not affiliated with WhatsApp or Meta.</span>
   </footer>
 
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>
