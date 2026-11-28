@@ -28,7 +28,7 @@
   "permissions": ["sidePanel", "storage", "contextMenus", "scripting"],
   "host_permissions": [
     "https://web.whatsapp.com/*",
-    "https://bhashify.onrender.com/*",
+    "https://bhashify.vercel.app/*",
     "http://localhost/*",
     "http://127.0.0.1/*"
   ],
