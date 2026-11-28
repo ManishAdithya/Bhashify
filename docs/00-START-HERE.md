@@ -21,6 +21,7 @@ A **Large Language Model (LLM)** like GPT-OSS or Llama is a program that has rea
 | 9 | [09-glossary.md](09-glossary.md) | Every buzzword in one place | — |
 | 10 | [10-resources.md](10-resources.md) | Hand-picked free courses, videos, papers | — |
 | 11 | [11-interview-and-next-steps.md](11-interview-and-next-steps.md) | How to present this project, likely interview questions, ideas to extend it | — |
+| 12 | [12-chrome-extension.md](12-chrome-extension.md) | How the WhatsApp extension works: Manifest V3, content scripts, side panel, messaging, chat summaries | `extension/`, `app/summarize.py` |
 
 ## Suggested 2-week plan
 

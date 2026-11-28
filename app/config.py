@@ -77,6 +77,15 @@ SUPPORT_RETRIEVAL = os.getenv("SUPPORT_RETRIEVAL", "auto")
 SUPPORT_K = int(os.getenv("SUPPORT_K", "3"))          # articles given to the agent
 EMBED_MODEL = os.getenv("EMBED_MODEL", "gemini-embedding-2")  # multilingual embeddings
 
+# --- Chat summaries for the WhatsApp extension (see app/summarize.py) ---------
+# Empty = Gemini when GEMINI_API_KEY is set (huge context, best on Telglish), else DEFAULT_MODEL.
+SUMMARY_MODEL = os.getenv("SUMMARY_MODEL", "")
+SUMMARY_CHUNK_CHARS = int(os.getenv("SUMMARY_CHUNK_CHARS", "12000"))          # Groq: 8k tokens/min
+SUMMARY_CHUNK_CHARS_GEMINI = int(os.getenv("SUMMARY_CHUNK_CHARS_GEMINI", "150000"))
+SUMMARY_MAX_PARTS = int(os.getenv("SUMMARY_MAX_PARTS", "3"))
+SUMMARY_MAX_MESSAGES = int(os.getenv("SUMMARY_MAX_MESSAGES", "3000"))
+SUMMARY_MAX_TOKENS = int(os.getenv("SUMMARY_MAX_TOKENS", "1800"))
+
 # --- Generation settings ----------------------------------------------------
 # Temperature controls randomness. Translation should be faithful, so keep it low.
 TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.3"))

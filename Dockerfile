@@ -13,6 +13,7 @@ RUN pip install -r requirements.txt
 
 COPY app ./app
 COPY static ./static
+COPY extension ./extension
 COPY data/telglish.jsonl ./data/telglish.jsonl
 COPY data/kb ./data/kb
 

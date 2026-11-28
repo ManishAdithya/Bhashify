@@ -1,0 +1,174 @@
+// Runs inside web.whatsapp.com. Reads the messages of the open chat (only when the side
+// panel asks), scrolls up to load older ones, and adds a small "Translate" button to
+// incoming messages. Nothing is sent anywhere from here: the side panel or the
+// background worker makes the server calls.
+(() => {
+  if (globalThis.__bhashifyLoaded) return;
+  globalThis.__bhashifyLoaded = true;
+
+  const P = globalThis.BhashifyParse;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // ------------------------------------------------------------ reading the chat
+  function chatName() {
+    const header = document.querySelector("#main header");
+    if (!header) return null;
+    const el = header.querySelector('span[dir="auto"]') || header.querySelector("[title]");
+    return (el?.textContent || el?.getAttribute("title") || "").trim() || null;
+  }
+
+  function messageText(el) {
+    // The quoted message of a reply sits in a clickable block: skip it.
+    const spans = [...el.querySelectorAll("span.selectable-text")].filter((s) => !s.closest('[role="button"]'));
+    const node = spans[spans.length - 1] || el;
+    return (node.innerText || "").trim();
+  }
+
+  function readRows() {
+    const rows = [];
+    for (const el of document.querySelectorAll("#main [data-pre-plain-text]")) {
+      const meta = P.parsePre(el.getAttribute("data-pre-plain-text"));
+      if (!meta) continue;
+      const text = messageText(el);
+      if (!text) continue;
+      const row = el.closest("[data-id]");
+      const mine = !!el.closest(".message-out");
+      rows.push({
+        key: row?.getAttribute("data-id") || `${meta.date} ${meta.time} ${meta.sender} ${text.slice(0, 40)}`,
+        time: meta.time,
+        date: meta.date,
+        sender: mine ? "You" : meta.sender,
+        text,
+      });
+    }
+    return rows;
+  }
+
+  function scrollableIn(start) {
+    for (let el = start; el && el !== document.body; el = el.parentElement) {
+      const style = getComputedStyle(el);
+      if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 10) return el;
+    }
+    return null;
+  }
+
+  function findScroller() {
+    const first = document.querySelector("#main [data-pre-plain-text], #main [data-id]");
+    const found = first && scrollableIn(first);
+    if (found) return found;
+    let best = null;
+    for (const el of document.querySelectorAll("#main div")) {
+      if (el.scrollHeight > el.clientHeight + 10 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) {
+        if (!best || el.scrollHeight > best.scrollHeight) best = el;
+      }
+    }
+    return best;
+  }
+
+  // Load older messages until we reach `start` (or WhatsApp has nothing older loaded).
+  async function collect({ start, end, max = 3000 }) {
+    if (!document.querySelector("#main")) throw new Error("Open a chat in WhatsApp Web first.");
+    const seen = new Map();
+    const add = () => { for (const r of readRows()) if (!seen.has(r.key)) seen.set(r.key, r); };
+    add();
+
+    const scroller = findScroller();
+    const fromBottom = scroller ? scroller.scrollHeight - scroller.scrollTop : 0;
+    let stale = 0;
+    for (let round = 0; scroller && round < 120 && seen.size < max; round++) {
+      const earliest = P.toMessages([...seen.values()], navigator.language)[0];
+      if (earliest && earliest.time <= start) break;
+      const before = seen.size;
+      const height = scroller.scrollHeight;
+      scroller.scrollTop = 0;
+      await sleep(1200);
+      add();
+      chrome.runtime.sendMessage({ type: "progress", loaded: seen.size, earliest: earliest?.time || null }).catch(() => {});
+      if (seen.size === before && scroller.scrollHeight === height) {
+        if (++stale >= 3) break;      // nothing new three times in a row: top of the chat
+      } else {
+        stale = 0;
+      }
+    }
+    if (scroller) scroller.scrollTop = scroller.scrollHeight - fromBottom;   // back where the user was
+
+    const all = P.toMessages([...seen.values()], navigator.language);
+    const inRange = all.filter((m) => m.time >= start && m.time <= end);
+    return {
+      chat: chatName(),
+      messages: inRange.map(({ id, time, sender, text }) => ({ id, time, sender, text })),
+      loaded: all.length,
+      earliest: all[0]?.time || null,
+      reachedStart: !!(all[0] && all[0].time <= start),
+    };
+  }
+
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg?.type === "ping") {
+      sendResponse({ ok: true, chat: chatName() });
+      return false;
+    }
+    if (msg?.type === "collect") {
+      collect(msg)
+        .then((r) => sendResponse({ ok: true, ...r }))
+        .catch((err) => sendResponse({ ok: false, error: err.message || String(err) }));
+      return true;
+    }
+    return false;
+  });
+
+  // ------------------------------------------------------------ "Translate" buttons
+  function addButton(el) {
+    el.dataset.bhashify = "1";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "bhashify-btn";
+    btn.textContent = "Translate";
+    btn.title = "Translate this message to English (Bhashify)";
+    btn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      let box = el.querySelector(":scope > .bhashify-result");
+      if (box) { box.remove(); btn.textContent = "Translate"; return; }
+      box = document.createElement("div");
+      box.className = "bhashify-result loading";
+      box.textContent = "Translating…";
+      el.appendChild(box);
+      btn.textContent = "Hide";
+      try {
+        const r = await chrome.runtime.sendMessage({ type: "translate", text: messageText(el) });
+        box.classList.remove("loading");
+        box.textContent = "";
+        if (!r?.ok) throw new Error(r?.error || "Translation failed.");
+        if (r.teluguScript) {
+          const script = document.createElement("div");
+          script.className = "bhashify-script";
+          script.textContent = r.teluguScript;
+          box.appendChild(script);
+        }
+        const english = document.createElement("div");
+        english.textContent = r.english;
+        box.appendChild(english);
+      } catch (err) {
+        box.classList.remove("loading");
+        box.classList.add("error");
+        box.textContent = /context invalidated/i.test(err.message)
+          ? "Bhashify was updated. Reload this page to use it."
+          : err.message;
+      }
+    });
+    el.appendChild(btn);
+  }
+
+  let queued = false;
+  function scan() {
+    queued = false;
+    for (const el of document.querySelectorAll("#main .message-in [data-pre-plain-text]:not([data-bhashify])")) {
+      if (messageText(el)) addButton(el);
+    }
+  }
+  new MutationObserver(() => {
+    if (!queued) { queued = true; setTimeout(scan, 400); }
+  }).observe(document.body, { childList: true, subtree: true });
+  scan();
+})();

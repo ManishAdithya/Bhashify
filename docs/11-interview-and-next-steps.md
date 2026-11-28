@@ -6,13 +6,13 @@
 
 ## 11.2 Demo script (2 minutes)
 
-1. **Translate** → click the Telangana example. Point at the streaming, the "Detected: Telglish · Telangana" label, and "4 similar examples" (hover to show them).
-2. **Explain** → a sentence with slang. Show the word-by-word breakdown and the dialect line.
-3. **Convert to Telugu script** → show the తెలుగు output.
-4. Type a **Hindi** sentence → it politely refuses: "only Telugu".
-5. **Support** mode → "na payment cut ayindi kani order confirm kaledu". It replies in Telglish, empathetically.
-6. Click **Analyze** → intent `payment_issue`, sentiment, urgency. "This is what a ticketing system would consume."
-7. Open **eval/RESULTS.md** → "Here's how I measured it, and here's what didn't work."
+1. **The website** → the hero, "Who it's for", and the install steps. "It's a Chrome extension, so the website's job is to explain it and hand out the zip."
+2. **WhatsApp Web** with a Telugu group open → click the అ icon to open the side panel. Point at the chat name it detected.
+3. **Yesterday → Summarize in English.** Point at the "Loading older messages…" line: the extension scrolls up by itself until it reaches the start time.
+4. **The summary** → an exam date that was "repu" in the chat is now a weekday and date; a payment shows up under "For you". Click **original message** on a detail to show the Telglish behind it, then **translate** it.
+5. **Hover over a message** in WhatsApp → click **Translate** → the Telugu-script reading and the English appear under the message.
+6. **Settings → Privacy** → "Nothing is read until you click, only this chat and this period, and the server stores nothing."
+7. Open **eval/RESULTS.md** → "Here's how I measured the translation, and here's what didn't work."
 
 ## 11.3 Likely interview questions (practise answering out loud)
 

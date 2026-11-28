@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Bhashify · Telugu the way people type it</title>
-  <meta name="description" content="Understands romanized, code-mixed Telugu (Telglish): translation, explanations, Telugu script, and a support agent that answers only from its help centre." />
+  <title>Bhashify · Telugu WhatsApp groups, in English</title>
+  <meta name="description" content="A Chrome extension for WhatsApp Web: English summaries of Telugu and Telglish group chats for any time range, who said what, the important details, and a translation of any message." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff7a2f'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%230b0c0f' font-family='sans-serif' font-weight='700'%3E%E0%B0%85%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Telugu:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=4" />
+  <link rel="stylesheet" href="/static/style.css?v=5" />
 </head>
 <body>
   <header class="topbar">
@@ -18,94 +18,197 @@
       <span class="wordmark">Bhashify</span>
     </a>
     <nav class="topnav">
-      <span id="status" class="status"><span class="dot"></span><span id="status-text">connecting…</span></span>
-      <a class="navlink" href="https://github.com/ManishAdithya/Bhashify/blob/main/eval/RESULTS.md" target="_blank" rel="noopener">Results</a>
+      <span id="status" class="status" title="Bhashify server"><span class="dot"></span><span id="status-text">connecting…</span></span>
+      <a class="navlink" href="#features">Features</a>
+      <a class="navlink" href="#install">Install</a>
       <a class="navlink" href="https://github.com/ManishAdithya/Bhashify" target="_blank" rel="noopener">GitHub</a>
     </nav>
   </header>
 
+  <!-- ------------------------------------------------------------ hero -->
   <section class="hero">
     <div class="hero-text">
-      <p class="eyebrow">Romanized · code-mixed · every dialect</p>
-      <h1>Telugu, the way people <span class="hl">actually type it.</span></h1>
+      <p class="eyebrow">Chrome extension · WhatsApp Web</p>
+      <h1>Your Telugu group chat, <span class="hl">in English.</span></h1>
       <p class="lede">
-        <span class="mono">naa order inka raledhu</span> → <em>“My order still hasn't arrived.”</em>
-        Translation, word-by-word explanations, Telugu script, and a support agent that answers only from its documents.
+        <span class="mono">repu lab cancel anta, sir mail chesaru</span> → <em>“Tomorrow's lab is cancelled; sir sent an email.”</em>
+        Bhashify reads the group you're in, for the hours you pick, and tells you what was said,
+        who said it, and what you need to do.
       </p>
+      <div class="cta">
+        <a class="btn primary" href="/download/bhashify-extension.zip" download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Download the extension
+        </a>
+        <a class="btn ghost" href="#install">How to install</a>
+      </div>
     </div>
-    <dl class="metrics" aria-label="Measured results">
-      <div class="metric"><dt>Translation accuracy</dt><dd>77.1<small>%</small></dd><span>140 held-out sentences</span></div>
-      <div class="metric"><dt>Right document, Telglish → English</dt><dd>96<small>%</small></dd><span>multilingual search</span></div>
-      <div class="metric"><dt>Support answers backed by a source</dt><dd>100<small>%</small></dd><span>53 of 53 answerable</span></div>
+    <dl class="metrics" aria-label="At a glance">
+      <div class="metric"><dt>Translation accuracy on Telglish</dt><dd>77.1<small>%</small></dd><span>140 held-out sentences</span></div>
+      <div class="metric"><dt>Messages stored on our server</dt><dd>0</dd><span>read, summarized, forgotten</span></div>
+      <div class="metric"><dt>Ways to translate a message</dt><dd>3</dd><span>hover · right-click · paste</span></div>
     </dl>
     <div class="watermark" aria-hidden="true">తెలుగు</div>
   </section>
 
-  <main class="workspace">
-    <section class="panel chat" aria-label="Conversation">
-      <div class="tabs" id="tabs" role="tablist" aria-label="Mode"></div>
-
-      <div class="toolbar">
-        <p id="mode-desc" class="mode-desc"></p>
-        <div class="toolbar-actions">
-          <label class="select-wrap" title="Model">
-            <span class="sr-only">Model</span>
-            <select id="model"></select>
-          </label>
-          <button id="clear" class="btn ghost" type="button" title="Start a new conversation">New chat</button>
-        </div>
+  <main class="page">
+    <!-- ------------------------------------------------------------ who it's for -->
+    <section class="section" id="for">
+      <div class="section-head">
+        <p class="eyebrow">Who it's for</p>
+        <h2>You're in the group. You just don't speak Telugu.</h2>
       </div>
-
-      <div id="messages" class="messages" aria-live="polite"></div>
-
-      <div class="try">
-        <span class="try-label">Try</span>
-        <div class="examples" id="examples"></div>
+      <div class="for-grid">
+        <p class="for-lede">
+          In a lot of colleges, hostels and offices in Andhra Pradesh and Telangana, the class group
+          runs in <b>Telglish</b>: Telugu typed in English letters, mixed with English words, in every
+          dialect and spelling. If you moved from another state, you scroll past half the messages,
+          and the one you skipped was the one that said the exam moved.
+        </p>
+        <ul class="personas">
+          <li><span class="p-ico" aria-hidden="true">🎓</span><div><b>Students from other states</b><span>in Telugu-speaking colleges and hostels</span></div></li>
+          <li><span class="p-ico" aria-hidden="true">💼</span><div><b>New joiners</b><span>in Hyderabad or Vijayawada teams with Telugu chats</span></div></li>
+          <li><span class="p-ico" aria-hidden="true">🏠</span><div><b>Anyone in a Telugu group</b><span>a society, a club, a friend's family group</span></div></li>
+        </ul>
       </div>
-
-      <form id="form" class="composer">
-        <textarea id="input" rows="2" maxlength="1500"
-          placeholder="Type in Telglish or Telugu…  e.g. repu exam undi, tension ga undi"></textarea>
-        <div class="composer-side">
-          <span id="count" class="count">0 / 1500</span>
-          <button id="send" class="btn send" type="submit" aria-label="Send">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-          </button>
-        </div>
-      </form>
     </section>
 
-    <aside class="side">
-      <div class="panel card">
-        <h2>Pipeline</h2>
-        <p class="hint">What happens to your message, live.</p>
-        <ol id="pipeline" class="pipeline"></ol>
+    <!-- ------------------------------------------------------------ features -->
+    <section class="section" id="features">
+      <div class="section-head">
+        <p class="eyebrow">What it does</p>
+        <h2>Four things, inside WhatsApp Web.</h2>
       </div>
+      <div class="features">
+        <article class="feature">
+          <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+          <h3>Summary of any period</h3>
+          <p>Pick a start and an end: last hour, today, yesterday, the past week, or exact times. You get a short English overview of what the group talked about.</p>
+        </article>
+        <article class="feature">
+          <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4.2 4 1 6L12 16l-4.8 3 1-6L4 9l5.5-.5z"/></svg></span>
+          <h3>The important details</h3>
+          <p>Deadlines, exam and class changes, fees, venues, links and decisions, most important first. “Repu” becomes the actual day and date.</p>
+        </article>
+        <article class="feature">
+          <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg></span>
+          <h3>Who said what</h3>
+          <p>Only people who said something that matters, in a sentence each. Small talk, stickers and “ok ra” are left out, and the summary tells you it did.</p>
+        </article>
+        <article class="feature">
+          <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.5 3.5 2.8 6.4 6 8M11 5c-.8 3.6-3.4 6.8-7 8.5M13 21l4-9 4 9M14.5 18h5"/></svg></span>
+          <h3>Translate any message</h3>
+          <p>Hover over a message and click <b>Translate</b>, right-click selected text, or paste it in the panel. You also see how it reads in Telugu script.</p>
+        </article>
+      </div>
+    </section>
 
-      <div class="panel card">
-        <h2>Performance</h2>
-        <dl class="stats">
-          <div><dt>First token</dt><dd id="s-ttft">–</dd></div>
-          <div><dt>Total</dt><dd id="s-total">–</dd></div>
-          <div><dt>Chunks / s</dt><dd id="s-rate">–</dd></div>
-          <div><dt>Language</dt><dd id="s-lang">–</dd></div>
-        </dl>
+    <!-- ------------------------------------------------------------ example -->
+    <section class="section" id="example">
+      <div class="section-head">
+        <p class="eyebrow">Example</p>
+        <h2>Five messages in, one summary out.</h2>
+        <p class="sub">A made-up class group, to show the format.</p>
       </div>
+      <div class="demo">
+        <div class="panel wa" aria-label="Example chat">
+          <div class="wa-head"><span class="wa-av" aria-hidden="true">B</span><div><b>CSE-B · 3rd year</b><span>Fri 27 Nov</span></div></div>
+          <div class="wa-msgs">
+            <div class="bub"><b>Rahul</b>guys repu DBMS lab cancel anta, sir mail chesaru<time>09:12</time></div>
+            <div class="bub"><b>Sneha</b>nijama? record submission kuda postpone aa?<time>09:13</time></div>
+            <div class="bub"><b>Rahul</b>ledu, record friday ki submit cheyali<time>09:15</time></div>
+            <div class="bub"><b>Kiran</b>canteen lo biryani bagundi ivala 😂<time>09:40</time></div>
+            <div class="bub"><b>Priya (CR)</b>fee last date 30th, late aithe 500 fine<time>10:02</time></div>
+          </div>
+        </div>
+        <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
+        <div class="panel sum" aria-label="Example summary">
+          <p class="sum-label">Overview</p>
+          <p>Tomorrow's DBMS lab is cancelled, but the record is still due on Friday. The class representative reminded everyone about the fee deadline.</p>
+          <p class="sum-label">Important</p>
+          <ul class="sum-items">
+            <li><span class="kind red">event</span> DBMS lab on Sat 28 Nov is cancelled (the professor emailed). <i>Rahul · 09:12</i></li>
+            <li><span class="kind red">deadline</span> DBMS record must still be submitted on Friday. <i>Rahul · 09:15</i></li>
+            <li><span class="kind red">deadline</span> Fees due by the 30th; paying late costs a ₹500 fine. <i>Priya (CR) · 10:02</i></li>
+          </ul>
+          <p class="sum-label">For you</p>
+          <ul class="sum-todo"><li>Submit the DBMS record by Friday.</li><li>Pay the fees before the 30th.</li></ul>
+          <p class="sum-left">Left out: a joke about the canteen biryani.</p>
+        </div>
+      </div>
+    </section>
 
-      <div class="panel card">
-        <h2>Insights</h2>
-        <p class="hint">Intent, sentiment, urgency and entities of your last message, as JSON a support dashboard could use.</p>
-        <button id="analyze" class="btn ghost wide" type="button" disabled>Analyze last message</button>
-        <div id="analysis"></div>
+    <!-- ------------------------------------------------------------ install -->
+    <section class="section" id="install">
+      <div class="section-head">
+        <p class="eyebrow">Install</p>
+        <h2>Set up in about two minutes.</h2>
+        <p class="sub">Works in Chrome, Edge and Brave on a computer (version 116 or newer). It isn't on the Chrome Web Store yet, so you load it yourself:</p>
       </div>
-    </aside>
+      <ol class="steps">
+        <li>
+          <h3>Download and unzip</h3>
+          <p>Download <b>bhashify-extension.zip</b> and extract it. You'll get a folder called <span class="mono">bhashify-extension</span>.</p>
+          <a class="btn primary small" href="/download/bhashify-extension.zip" download>Download the extension</a>
+        </li>
+        <li>
+          <h3>Open the extensions page</h3>
+          <p>Type this in the address bar and press Enter (in Edge it's <span class="mono">edge://extensions</span>):</p>
+          <button class="copy" type="button" data-copy="chrome://extensions"><span class="mono">chrome://extensions</span><span class="copy-label">Copy</span></button>
+        </li>
+        <li>
+          <h3>Turn on Developer mode</h3>
+          <p>Use the switch in the top-right corner of that page.</p>
+        </li>
+        <li>
+          <h3>Load unpacked</h3>
+          <p>Click <b>Load unpacked</b> and choose the <span class="mono">bhashify-extension</span> folder. Bhashify appears in the list.</p>
+        </li>
+        <li>
+          <h3>Pin it</h3>
+          <p>Click the puzzle-piece icon next to the address bar, then the pin next to <b>Bhashify for WhatsApp</b>.</p>
+        </li>
+        <li>
+          <h3>Use it</h3>
+          <p>Open <a href="https://web.whatsapp.com" target="_blank" rel="noopener">web.whatsapp.com</a>, open your group and click the <span class="mark inline" aria-hidden="true">అ</span> icon. Pick <b>From</b> and <b>To</b>, then <b>Summarize in English</b>.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ------------------------------------------------------------ privacy + how -->
+    <section class="section two" id="privacy">
+      <div class="panel info">
+        <p class="eyebrow">Privacy</p>
+        <h2>Reads only what you ask it to.</h2>
+        <ul class="checks">
+          <li>Nothing is read until you click <b>Summarize</b> or <b>Translate</b>.</li>
+          <li>Only the open chat, and only the period you picked.</li>
+          <li>Messages go to the Bhashify server and its AI provider (Google Gemini or Groq) to make the summary. They are not saved or logged.</li>
+          <li>Group members' names are sent so the summary can say who said what. If your group would mind, don't use it there.</li>
+        </ul>
+      </div>
+      <div class="panel info">
+        <p class="eyebrow">How it works</p>
+        <h2>From your screen to a summary.</h2>
+        <ol class="flow">
+          <li><b>Reads the chat in your browser</b><span>and scrolls up to load older messages until it reaches your start time.</span></li>
+          <li><b>Sends the messages to the server</b><span>with each message's sender and time.</span></li>
+          <li><b>An AI model summarizes them in English</b><span>with instructions written for romanized Telugu: spelling variants, dialects, slang.</span></li>
+          <li><b>You get the summary in the side panel</b><span>and can open the original message behind any detail.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section limits">
+      <p><b>Good to know.</b> It's a free project on free AI tiers, so there's a daily limit per person. A summary covers up to a few thousand messages; for a very busy group, pick a shorter period. AI summaries can be wrong, so check the original message before acting on anything important.</p>
+    </section>
   </main>
 
   <footer class="footer">
-    <span>Bhashify · open source · LLM answers can be wrong, so check anything important.</span>
-    <span>ShopKart, used in support mode, is a fictional shop.</span>
+    <span>Bhashify · open source · by ManishAdithya</span>
+    <span>Not affiliated with WhatsApp or Meta.</span>
   </footer>
 
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

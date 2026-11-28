@@ -23,6 +23,18 @@ jobs:
         env:
           DEMO_MODE: "1"
 
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check the manifest is valid JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8'))"
+      - name: Unit tests for the WhatsApp message parser
+        run: node --test tests/extension_parse.test.mjs
+
   docker:
     runs-on: ubuntu-latest
     steps:

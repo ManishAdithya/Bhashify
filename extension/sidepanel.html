@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bhashify</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="watermark" aria-hidden="true">తెలుగు</div>
+
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">అ</span>
+      <span class="wordmark">Bhashify</span>
+    </div>
+    <span id="status" class="status" title="Bhashify server"><span class="dot"></span><span id="status-text">checking…</span></span>
+  </header>
+
+  <section class="chat-card">
+    <span class="eyebrow">Open chat</span>
+    <div id="chat-name" class="chat-name">Looking for WhatsApp Web…</div>
+    <button id="open-wa" class="btn ghost small" type="button" hidden>Open WhatsApp Web</button>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Bhashify">
+    <button class="tab" role="tab" data-tab="summary" aria-selected="true">Summary</button>
+    <button class="tab" role="tab" data-tab="translate" aria-selected="false">Translate</button>
+    <button class="tab" role="tab" data-tab="settings" aria-selected="false">Settings</button>
+  </nav>
+
+  <!-- ------------------------------------------------------------ summary -->
+  <section id="tab-summary" class="pane">
+    <div class="presets" id="presets"></div>
+    <div class="range">
+      <label><span>From</span><input type="datetime-local" id="start" /></label>
+      <label><span>To</span><input type="datetime-local" id="end" /></label>
+    </div>
+    <button id="go" class="btn primary wide" type="button">Summarize in English</button>
+    <p id="progress" class="hint" aria-live="polite"></p>
+    <div id="result" class="result" aria-live="polite"></div>
+  </section>
+
+  <!-- ------------------------------------------------------------ translate -->
+  <section id="tab-translate" class="pane" hidden>
+    <p class="hint">
+      Three ways: hover over a message in WhatsApp and click <b>Translate</b>; select text and
+      right-click → <b>Translate with Bhashify</b>; or paste it here.
+    </p>
+    <textarea id="tr-input" rows="4" maxlength="1500" placeholder="e.g. repu lab cancel anta, sir mail chesaru"></textarea>
+    <button id="tr-go" class="btn primary wide" type="button">Translate</button>
+    <div id="tr-out"></div>
+  </section>
+
+  <!-- ------------------------------------------------------------ settings -->
+  <section id="tab-settings" class="pane" hidden>
+    <label class="field">
+      <span>Server</span>
+      <input id="server" type="url" spellcheck="false" />
+    </label>
+    <div class="row">
+      <button id="save-server" class="btn primary" type="button">Save &amp; test</button>
+      <button id="reset-server" class="btn ghost" type="button">Reset</button>
+    </div>
+    <p id="server-msg" class="hint"></p>
+    <div class="note">
+      <b>Privacy.</b> Messages are read only when you click Summarize or Translate, and only
+      from the open chat and the period you chose. They are sent to the Bhashify server and
+      its AI provider to make the summary, and are not stored. Names of group members are
+      included so the summary can say who said what.
+    </div>
+  </section>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

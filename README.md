@@ -4,11 +4,30 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**An LLM app that understands Telugu the way people actually type it:** in English letters, mixed with English ("Telglish"), with no fixed spelling, in any dialect. It comes with a hand-reviewed dataset and an evaluation pipeline that measures how well it really works.
+**A Chrome extension for WhatsApp Web that tells people who don't speak Telugu what their Telugu group chat said.** Pick a start and end time and get an English summary: the important details (deadlines, exams, payments, links), who said what, and what you need to do. Any single message can be translated too.
 
-> *"naa delivery inka raledhu, tracking lo delivered ani undi"* → **"My delivery still hasn't arrived, even though the tracking says it's delivered."**  ·  detected: *Telglish*
+Behind it is an LLM backend that understands Telugu the way people actually type it: in English letters, mixed with English ("Telglish"), with no fixed spelling, in any dialect. It comes with a hand-reviewed dataset and an evaluation pipeline that measures how well it really works.
 
-![Bhashify translating "ATM lo card irukkupoyindi, em cheyali?": the model first writes it in Telugu script, then translates it](docs/screenshot.jpg)
+> *"repu jarigalsina mid exam monday ki postpone ayindi"* → **"Saturday's mid exam is postponed to Monday, 30 Nov."**
+
+<img src="docs/extension-summary.jpg" alt="The Bhashify side panel next to WhatsApp Web: an English summary of a class group with the overview and important details (a postponed exam, a payment deadline, a shared link)" width="380">
+
+*The side panel, summarizing a made-up class group.*
+
+## The WhatsApp extension
+
+**Who it's for:** students from other states in Telugu-speaking colleges and hostels, new joiners in Telugu-speaking teams, and anyone in a group where everyone types Telglish.
+
+**What it does:**
+- **Summary of any period.** Presets (last hour, today, yesterday, last 24 h, last 7 days) or exact start and end times. The extension scrolls up in WhatsApp Web to load older messages until it reaches the start.
+- **The important details,** most important first, tagged as deadline, event, announcement, decision, request or link. Relative dates ("repu" = tomorrow) are turned into the actual weekday and date. Each detail opens the original messages behind it.
+- **Who said what,** only for people who said something that matters; small talk is left out and the summary says so.
+- **"For you":** the payments, submissions and exams the reader has to act on.
+- **Translate any message:** a Translate button on every incoming message, right-click on selected text, or paste into the panel. Shows the Telugu-script reading too.
+
+**Install:** download the zip from the website (it is set up for the server you download it from), unzip it, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and choose the folder. Then open WhatsApp Web and click the అ icon. Works in Chrome, Edge and Brave 116+.
+
+**Privacy:** nothing is read until you click Summarize or Translate, only the open chat and the chosen period are read, and the server doesn't store messages. Group members' names are sent so the summary can say who said what.
 
 ## The problem
 
@@ -52,6 +71,8 @@ The first run found real failure modes: answers cut off by hidden model "thinkin
 
 ## Features
 
+- **Chrome extension (Manifest V3) for WhatsApp Web:** side panel, content script that reads and scrolls the chat, inline Translate buttons, right-click menu
+- **Chat summaries** (`/api/summarize`): structured JSON (overview, important details with message references, who said what, action items); long chats are split into parts and merged (map-reduce). Uses Gemini Flash-Lite when a Gemini key is set (large context, best on Telglish in our tests), GPT-OSS otherwise
 - **5 modes:** translate to English · explain word by word (with dialect) · convert to Telugu script · chat assistant that replies in *your* Telglish style · **grounded customer-support agent** (below)
 - **LLM language detection, run in parallel** with the answer: Telglish vs. romanized Telugu vs. Telugu script, the dialect, and a polite refusal for other languages (Hindi, Tamil…)
 - **Telugu-script pivot:** in Translate mode the model first writes the message in Telugu script (shown above the answer), then translates it. Fixed about a third of the failing translations
@@ -61,9 +82,24 @@ The first run found real failure modes: answers cut off by hidden model "thinkin
 - **Rate limiting** per visitor and globally, so a public demo can't drain the API quota
 - **300-sentence Telglish dataset**, LLM-drafted and reviewed by a native speaker, with a local review tool ([data/README.md](data/README.md))
 - **Evaluation pipeline:** detection accuracy, chrF, LLM-as-a-judge, per-category scores, strategy experiments
-- **65 automated tests** (run offline in demo mode), GitHub Actions CI, Docker image, one-click Render deploy
+- **77 Python tests + 6 JavaScript tests** (offline, demo mode), GitHub Actions CI, Docker image, one-click Render deploy
 
 ## How it works
+
+**Summaries (the extension):**
+
+```
+WhatsApp Web tab                 Side panel                     FastAPI
+content.js reads every message   ──POST /api/summarize──▶  1. rate limit
+(sender, time from WhatsApp's       {chat, start, end,      2. keep only messages in the period
+ data-pre-plain-text attribute),     messages[]}            3. split into parts if the chat is long
+scrolls up until it reaches                                 4. per part: JSON summary from the model
+the start time                                              5. merge the parts; drop references to
+                                 ◀── overview, important,      message ids that don't exist
+                                     who_said_what, action_items
+```
+
+**Translation (streamed):**
 
 ```
 Browser ──POST /api/translate/stream──▶ FastAPI
@@ -94,10 +130,16 @@ Browser ──POST /api/translate/stream──▶ FastAPI
 | **A held-out test split with automated leakage checks** | Tests fail if any test sentence appears in the example pool or in a prompt. Leakage was caught (and fixed) several times during development. |
 | **A different model as judge** (Qwen grades GPT-OSS) | Avoids self-preference bias, which inflated scores by 30 points in a pilot. |
 | **Write it in Telugu script first** (translate mode) | Error analysis showed most mistakes were everyday verbs misread in English letters. Models know Telugu script far better, so a first step writes it out. It fixed 13 of 37 failing sentences and broke none of 10 correct ones. If that step fails, the app translates directly instead of erroring (tested). |
+| **The extension reads the page; the server never sees WhatsApp** | No WhatsApp login, API or scraping server: the content script reads only what is already on the user's screen, and only on a click. |
+| **Message ids in the summary** | The model cites `m12`-style ids for each detail; the server drops ids that don't exist, and the panel shows the original message behind every detail, so a reader can check the summary. |
+| **Dates parsed from all messages at once** | WhatsApp writes dates in the computer's locale. `27/11` vs `11/27` is decided from every date in the chat (a part above 12 must be the day), not message by message. |
 | **GPT-OSS-120B** as the default model | It handled Telglish slang best in side-by-side tests (Qwen translated `bey` as "girl"). Llama models were retired by the provider mid-project, so the provider-agnostic design paid off. |
 
 ## Limitations
 
+- **Summaries aren't measured yet** the way translations are. They were checked by hand on sample chats; a labelled set of real group chats is on the roadmap.
+- **WhatsApp Web can change its page structure** at any time, which would break reading messages. The extension relies on one stable attribute (`data-pre-plain-text`) and falls back where it can.
+- **Text only:** voice notes, images and stickers aren't summarized.
 - **77% means about 1 in 4–5 translations loses meaning**, mostly on everyday verbs and dialect words.
 - **The test sentences were LLM-drafted** (then reviewed by a native speaker). They're cleaner than real chat, so the score is an upper bound.
 - **Free-tier API limits:** about 200k tokens/day, and each translation now takes 3 model calls (script, answer, detection), so that's roughly 40 messages a day. The public demo is rate-limited accordingly.
@@ -140,6 +182,12 @@ pytest -q
 ```
 
 ```bash
+node --test tests/extension_parse.test.mjs
+```
+
+**Try the extension locally:** with the server running, download <http://localhost:8000/download/bhashify-extension.zip> (or load the `extension/` folder directly), load it unpacked in Chrome and open WhatsApp Web.
+
+```bash
 python -m eval.run_eval --judge
 ```
 
@@ -158,7 +206,9 @@ On [Render](https://render.com), choose **New → Blueprint**, pick this repo, a
 ## Project structure
 
 ```
+├── extension/        # Chrome extension: manifest, side panel, WhatsApp content script
 ├── app/
+│   ├── summarize.py  # chat summaries for the extension (map-reduce, JSON clean-up)
 │   ├── prompts.py    # ★ prompt design: Telugu rules, modes, few-shot examples
 │   ├── retrieval.py  # similar-example search (TF-IDF over character n-grams)
 │   ├── kb.py         # help-centre search: Telglish question → English article
@@ -168,16 +218,19 @@ On [Render](https://render.com), choose **New → Blueprint**, pick this repo, a
 │   ├── llm.py        # model calls: streaming, JSON mode, demo mode
 │   ├── main.py       # FastAPI server + SSE streaming endpoint
 │   └── config.py     # settings from environment variables
-├── static/           # web UI (plain HTML/CSS/JS)
+├── static/           # website: what the extension does and how to install it
 ├── data/             # Telglish dataset, help-centre articles, support questions
 ├── eval/             # evaluation, strategy experiments, RESULTS.md
-├── tools/            # local dataset review tool
-├── tests/            # 65 pytest tests (offline)
+├── tools/            # local dataset review tool, icon generator
+├── tests/            # 77 pytest tests + JS tests for the message parser (offline)
 └── docs/             # learning notes on every concept used
 ```
 
 ## Roadmap
 
+- [x] WhatsApp Web extension: summaries of any period, who said what, important details, translations
+- [ ] Measure summaries: a labelled set of real (consented) group chats, scored for missed and invented details
+- [ ] Publish on the Chrome Web Store
 - [x] Test a Telugu-script pivot and adopt it (+3.5 points on the full test set; see eval/RESULTS.md)
 - [x] Confirm the pivot with a full 140-sentence run (77.1%)
 - [ ] Add real chat messages to the test set and report their score separately
