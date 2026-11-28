@@ -257,6 +257,9 @@ function renderSummary(s, read) {
       el("ul", { class: "todo" }, s.action_items.map((a) => el("li", {}, a)))));
   }
 
+  const leftOut = leftOutCard(s);
+  if (leftOut) cards.push(leftOut);
+
   const copy = el("button", { class: "linkish", type: "button" }, "copy");
   copy.addEventListener("click", async () => {
     await navigator.clipboard.writeText(summaryText(s));
@@ -266,8 +269,52 @@ function renderSummary(s, read) {
   cards.push(el("div", { class: "footer-meta" },
     el("span", {}, `${s.messages} messages · ${s.senders} people`),
     copy));
-  if (s.chatter) cards.splice(cards.length - 1, 0, el("p", { class: "muted" }, `Left out: ${s.chatter}`));
   $("result").replaceChildren(...cards);
+}
+
+// The messages the summary skipped (laughs, greetings, small talk), grouped by topic,
+// plus any message the summary didn't mention at all, so nothing is hidden from the reader.
+function leftOutCard(s) {
+  const used = new Set();
+  for (const item of s.important) item.refs.forEach((r) => used.add(r));
+  const groups = (s.left_out || []).map((g) => {
+    const refs = g.refs.filter((r) => !used.has(r));
+    refs.forEach((r) => used.add(r));
+    return { topic: g.topic, refs };
+  }).filter((g) => g.refs.length);
+  const others = [...lastMessages.keys()].filter((id) => !used.has(id));
+  if (others.length) groups.push({ topic: "Other messages not mentioned above", refs: others, other: true });
+  if (!groups.length) return null;
+
+  const total = groups.reduce((n, g) => n + g.refs.length, 0);
+  const rows = groups.map((g) => {
+    const row = el("li", { class: "group" + (g.other ? " other" : "") });
+    const toggle = el("button", { class: "group-toggle", type: "button", "aria-expanded": "false" },
+      el("span", { class: "group-topic" }, g.topic),
+      el("span", { class: "group-count" }, `${g.refs.length} ${g.refs.length === 1 ? "message" : "messages"}`));
+    toggle.addEventListener("click", () => {
+      const open = row.querySelector(".originals");
+      toggle.setAttribute("aria-expanded", String(!open));
+      if (open) open.remove(); else row.append(originals(g.refs));
+    });
+    row.append(toggle);
+    return row;
+  });
+
+  const showAll = el("button", { class: "linkish", type: "button" }, "show all");
+  showAll.addEventListener("click", () => {
+    const opening = showAll.textContent === "show all";
+    rows.forEach((row) => {
+      const open = !!row.querySelector(".originals");
+      if (open !== opening) row.querySelector(".group-toggle").click();
+    });
+    showAll.textContent = opening ? "hide all" : "show all";
+  });
+
+  return el("div", { class: "card leftout" },
+    el("h3", {}, "Left out", el("span", { class: "count" }, String(total)), el("span", { class: "spacer" }), showAll),
+    el("p", { class: "muted" }, s.chatter || "Messages the summary skipped. Open a topic to read them."),
+    el("ul", { class: "groups" }, rows));
 }
 
 // ------------------------------------------------------------ translate tab

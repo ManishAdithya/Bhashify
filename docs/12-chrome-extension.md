@@ -69,7 +69,9 @@ Forgetting it is the classic extension bug: the caller gets `undefined`.
    day in one part; on Groq's free tier (8,000 tokens a minute) the parts are about 12,000 characters
    and run one after another. More than 3 parts → "pick a shorter period" instead of a timeout.
 4. **Ask for JSON** (JSON mode): overview, important details with `kind` and message `refs`, who said
-   what, action items, what was left out.
+   what, action items, and the skipped messages grouped by topic (`left_out`, each group with its
+   message ids). The panel adds any message mentioned nowhere as "Other messages", so the reader
+   can always see everything the summary left out.
 5. **Clean the JSON** (`_clean`): unknown kinds become "other", refs to message ids that don't exist
    are dropped, at most 3 points per person. Never trust model output's shape.
 6. **Merge** part summaries with a second prompt if there was more than one part.

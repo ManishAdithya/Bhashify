@@ -21,7 +21,8 @@ Behind it is an LLM backend that understands Telugu the way people actually type
 **What it does:**
 - **Summary of any period.** Presets (last hour, today, yesterday, last 24 h, last 7 days) or exact start and end times. The extension scrolls up in WhatsApp Web to load older messages until it reaches the start.
 - **The important details,** most important first, tagged as deadline, event, announcement, decision, request or link. Relative dates ("repu" = tomorrow) are turned into the actual weekday and date. Each detail opens the original messages behind it.
-- **Who said what,** only for people who said something that matters; small talk is left out and the summary says so.
+- **Who said what,** only for people who said something that matters.
+- **Left out:** laughs, greetings and small talk the summary skipped, grouped by topic ("Sai Teja reacting to the exam postponement"). Every group opens to the original messages, which can be translated, and any message the summary didn't mention lands under "Other messages", so nothing is hidden.
 - **"For you":** the payments, submissions and exams the reader has to act on.
 - **Translate any message:** a Translate button on every incoming message, right-click on selected text, or paste into the panel. Shows the Telugu-script reading too.
 

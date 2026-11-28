@@ -154,6 +154,23 @@ textarea { resize: vertical; margin-bottom: 8px; }
 .person ul, .todo { margin: 3px 0 0; padding-left: 18px; }
 .todo li { margin-bottom: 4px; }
 .muted { color: var(--muted); font-size: 12.5px; }
+
+/* left-out messages */
+.card h3 .spacer { flex: 1; }
+.card h3 .linkish { font: 500 11px var(--mono); }
+.leftout .muted { margin: 0 0 8px; }
+.groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.group-toggle {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left;
+  padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
+  color: var(--text); font: 500 13px var(--body); cursor: pointer;
+}
+.group-toggle:hover { border-color: var(--border-strong); background: var(--surface-3); }
+.group-toggle::after { content: "▸"; color: var(--faint); font-size: 11px; order: 3; }
+.group-toggle[aria-expanded="true"]::after { content: "▾"; }
+.group-count { flex: none; font: 500 11px var(--mono); color: var(--faint); margin-left: auto; }
+.group.other .group-topic { color: var(--muted); font-style: italic; }
+.group .originals { margin: 6px 0 4px 8px; }
 .footer-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font: 500 11px var(--mono); color: var(--faint); }
 .warn { border-color: color-mix(in srgb, var(--accent-2) 50%, transparent); color: var(--text); font-size: 12.5px; }
 .error-box { border-color: color-mix(in srgb, var(--error) 50%, transparent); color: var(--error); }

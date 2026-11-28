@@ -257,7 +257,9 @@ def download_extension(request: Request):
         for f in sorted(EXTENSION_DIR.rglob("*")):
             if not f.is_file() or f.name.startswith("."):
                 continue
-            name = "bhashify-extension/" + f.relative_to(EXTENSION_DIR).as_posix()
+            # Files at the top of the zip: Windows "Extract All" already makes a folder named
+            # after the zip, so a folder inside it would hide manifest.json one level down.
+            name = f.relative_to(EXTENSION_DIR).as_posix()
             if f.name == "manifest.json":
                 # Allow the extension to call this server, wherever it is hosted.
                 manifest = json.loads(f.read_text(encoding="utf-8"))

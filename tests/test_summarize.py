@@ -62,6 +62,17 @@ def test_clean_drops_unknown_refs_kinds_and_bad_items():
     assert out["who_said_what"] == [{"sender": "Ravi", "points": ["a", "b", "c"]}]
     assert out["action_items"] == ["Submit record"]
     assert out["chatter"] == ""
+    assert out["left_out"] == []
+
+
+def test_clean_left_out_groups_keep_only_real_messages():
+    raw = {"left_out": [
+        {"topic": " Jokes about the   canteen ", "refs": ["m2", "m77"]},
+        {"topic": "Only unknown ids", "refs": ["m99"]},
+        {"topic": "", "refs": ["m1"]},
+        "junk",
+    ]}
+    assert _clean(raw, {"m1", "m2"})["left_out"] == [{"topic": "Jokes about the canteen", "refs": ["m2"]}]
 
 
 def test_summarize_merges_parts(monkeypatch):
@@ -107,7 +118,8 @@ def test_summarize_endpoint_filters_by_period():
     body = r.json()
     assert body["messages"] == 2 and body["senders"] == 2      # m1 too early, m4 empty
     assert body["important"][0]["refs"] == ["m3"]              # demo: the latest message
-    assert set(body) >= {"overview", "important", "who_said_what", "action_items", "chatter", "latency_ms"}
+    assert set(body) >= {"overview", "important", "who_said_what", "action_items", "chatter", "left_out", "latency_ms"}
+    assert body["left_out"] == [{"topic": "(demo mode) the other messages", "refs": ["m2"]}]
 
 
 def test_summarize_endpoint_empty_period():
@@ -130,10 +142,10 @@ def test_extension_zip_points_at_this_server():
     names = set(z.namelist())
     for f in ("manifest.json", "background.js", "content.js", "parse.js", "sidepanel.html",
               "sidepanel.js", "api.js", "config.js", "icons/icon128.png"):
-        assert f"bhashify-extension/{f}" in names
+        assert f in names
     # TestClient's host is "testserver": the zip must call it and be allowed to.
-    assert 'DEFAULT_SERVER = "https://testserver"' in z.read("bhashify-extension/config.js").decode()
-    manifest = json.loads(z.read("bhashify-extension/manifest.json"))
+    assert 'DEFAULT_SERVER = "https://testserver"' in z.read("config.js").decode()
+    manifest = json.loads(z.read("manifest.json"))
     assert "https://testserver/*" in manifest["host_permissions"]
     assert manifest["manifest_version"] == 3
 
