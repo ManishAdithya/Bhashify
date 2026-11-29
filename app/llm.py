@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import random
 import re
 from collections.abc import AsyncIterator
@@ -24,6 +25,24 @@ from . import config
 
 class LLMError(Exception):
     pass
+
+
+log = logging.getLogger("bhashify.llm")
+
+# Failures that another provider can absorb. A bad key or a bad request would fail there too.
+_RETRYABLE = ("Daily limit", "Rate limit", "overloaded", "timed out", "Could not reach")
+
+
+def fallback_for(model: str | None, enabled: bool = True) -> str | None:
+    """The model to retry on when `model` fails: GPT-OSS on Groq for Gemini models."""
+    fb = config.FALLBACK_MODEL
+    if enabled and fb and is_gemini(model) and fb != model and config.LLM_API_KEY:
+        return fb
+    return None
+
+
+def retryable(exc: LLMError) -> bool:
+    return any(k in str(exc) for k in _RETRYABLE)
 
 
 # ---------------------------------------------------------------- real client
@@ -80,15 +99,35 @@ def _extra_args(model: str) -> dict:
     return {}
 
 
-async def stream_chat(messages: list[dict], model: str | None = None) -> AsyncIterator[str]:
-    """Yield the model's answer piece by piece (token by token)."""
+async def stream_chat(messages: list[dict], model: str | None = None,
+                      fallback: bool = True) -> AsyncIterator[str]:
+    """Yield the model's answer piece by piece (token by token).
+
+    If a Gemini call fails before the first token (daily quota, rate limit, overload),
+    the same request goes to the fallback model, so the user still gets an answer.
+    """
     if config.DEMO_MODE:
         async for piece in _demo_stream(messages):
             yield piece
         return
 
+    model = model or config.DEFAULT_MODEL
+    started = False
     try:
-        model = model or config.DEFAULT_MODEL
+        async for piece in _stream_one(messages, model):
+            started = True
+            yield piece
+    except LLMError as exc:
+        fb = fallback_for(model, fallback)
+        if started or not fb or not retryable(exc):
+            raise
+        log.warning("%s failed (%s); answering with %s instead", model, exc, fb)
+        async for piece in _stream_one(messages, fb):
+            yield piece
+
+
+async def _stream_one(messages: list[dict], model: str) -> AsyncIterator[str]:
+    try:
         stream = await get_client(model).chat.completions.create(
             model=model,
             messages=messages,
@@ -130,13 +169,25 @@ async def embed(texts: list[str], model: str | None = None) -> list[list[float]]
     return [d.embedding for d in resp.data]
 
 
-async def complete_json(messages: list[dict], model: str | None = None, max_tokens: int | None = None) -> dict:
-    """Non-streaming call that asks the model for a JSON object."""
+async def complete_json(messages: list[dict], model: str | None = None, max_tokens: int | None = None,
+                        fallback: bool = True) -> dict:
+    """Non-streaming call that asks the model for a JSON object (falls back like stream_chat)."""
     if config.DEMO_MODE:
         return _demo_analysis(messages[-1]["content"])
 
+    model = model or config.DEFAULT_MODEL
     try:
-        model = model or config.DEFAULT_MODEL
+        return await _json_one(messages, model, max_tokens)
+    except LLMError as exc:
+        fb = fallback_for(model, fallback)
+        if not fb or not retryable(exc):
+            raise
+        log.warning("%s failed (%s); answering with %s instead", model, exc, fb)
+        return await _json_one(messages, fb, max_tokens)
+
+
+async def _json_one(messages: list[dict], model: str, max_tokens: int | None) -> dict:
+    try:
         resp = await get_client(model).chat.completions.create(
             model=model,
             messages=messages,

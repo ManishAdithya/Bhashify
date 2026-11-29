@@ -79,7 +79,7 @@ def test_summarize_merges_parts(monkeypatch):
     """Several parts: one call per part, then one merge call."""
     calls = []
 
-    async def fake_json(messages, model=None, max_tokens=None):
+    async def fake_json(messages, model=None, max_tokens=None, fallback=True):
         calls.append(messages[0]["content"][:20])
         return {"overview": f"call {len(calls)}", "important": [{"detail": "d", "kind": "event", "refs": ["m1"]}]}
 

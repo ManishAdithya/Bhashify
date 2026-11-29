@@ -292,6 +292,7 @@ async def main() -> None:
     ap.add_argument("--retrieval-k", type=int, default=config.RETRIEVAL_K,
                     help="similar pool examples per message (0 = off, to measure retrieval's effect)")
     args = ap.parse_args()
+    config.FALLBACK_MODEL = ""   # measure the model asked for: never swap in another one on errors
     config.RETRIEVAL_K = args.retrieval_k
     config.TRANSLATE_PIVOT = not args.no_pivot
 

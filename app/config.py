@@ -26,9 +26,18 @@ LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("GROQ_API_KEY", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_BASE_URL = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
 
-# Default model. GPT-OSS-120B is OpenAI's open-weights model; on Groq it is fast
-# and handled Telglish slang best in our tests. Override with LLM_MODEL in .env.
-DEFAULT_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")
+GROQ_MODEL = "openai/gpt-oss-120b"     # OpenAI's open-weights model, on Groq
+
+# Default model: Gemini Flash-Lite when there is a Gemini key. On the 140-sentence test
+# set it got 97.1% of translations right, GPT-OSS-120B 77.1% (eval/RESULTS.md section 6).
+# Without a Gemini key, GPT-OSS on Groq. Override with LLM_MODEL in .env.
+DEFAULT_MODEL = os.getenv("LLM_MODEL") or (GEMINI_MODEL if GEMINI_API_KEY else GROQ_MODEL)
+
+# When a Gemini call fails (daily free quota used up, rate limit, overload), retry once
+# on this model instead of failing. Empty = no fallback (the evaluation turns it off,
+# so a Gemini score is never secretly a GPT-OSS score).
+FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL", GROQ_MODEL)
 
 # Models shown in the UI dropdown. Model names change over time — if a provider
 # retires one, just edit this list (or the LLM_MODELS env var, comma-separated).
@@ -46,9 +55,7 @@ AVAILABLE_MODELS = [
     ).split(",")
     if m.strip()
 ]
-# With a Gemini key, offer a Gemini model too. Flash-Lite fixed all 32 sentences
-# GPT-OSS got wrong in our tests (eval/RESULTS.md) and is on Google's free tier.
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")
+# With a Gemini key, offer the Gemini model too (it's then also the default).
 if GEMINI_API_KEY and GEMINI_MODEL and GEMINI_MODEL not in AVAILABLE_MODELS:
     AVAILABLE_MODELS.append(GEMINI_MODEL)
 if DEFAULT_MODEL not in AVAILABLE_MODELS:

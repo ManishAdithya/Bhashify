@@ -204,6 +204,7 @@ async def main() -> None:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--checkpoint", type=Path, default=None)
     args = ap.parse_args()
+    config.FALLBACK_MODEL = ""   # measure the model asked for: never swap in another one on errors
     if config.DEMO_MODE:
         print("Demo mode (no API key): nothing to evaluate.")
         return

@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from . import config
-from .llm import LLMError, complete_json, is_gemini
+from .llm import LLMError, complete_json, fallback_for, is_gemini, log, retryable
 from .prompts import BASE_PERSONA
 
 KINDS = ("deadline", "event", "announcement", "decision", "request", "link", "other")
@@ -165,8 +165,23 @@ def _demo_summary(lines: list[ChatLine]) -> dict:
 
 
 async def summarize(lines: list[ChatLine], chat: str | None = None, model: str | None = None) -> dict:
-    """Summary of `lines` (already filtered to the chosen period, oldest first)."""
+    """Summary of `lines` (already filtered to the chosen period, oldest first).
+
+    If Gemini fails (e.g. its free daily quota is used up), the whole summary is redone on
+    the fallback model, with the chat split into the smaller parts that model needs.
+    """
     model = model or summary_model()
+    try:
+        return await _summarize(lines, chat, model)
+    except LLMError as exc:
+        fb = fallback_for(model) if lines and not config.DEMO_MODE else None
+        if not fb or not retryable(exc):
+            raise
+        log.warning("summary with %s failed (%s); using %s instead", model, exc, fb)
+        return await _summarize(lines, chat, fb)
+
+
+async def _summarize(lines: list[ChatLine], chat: str | None, model: str) -> dict:
     ids = {l.id for l in lines}
     stats = {"messages": len(lines), "senders": len({l.sender for l in lines}), "model": model, "parts": 0}
     if not lines:
@@ -184,7 +199,7 @@ async def summarize(lines: list[ChatLine], chat: str | None = None, model: str |
     async def one(part: list[ChatLine]) -> dict:
         msgs = [{"role": "system", "content": SUMMARY_SYSTEM},
                 {"role": "user", "content": header + "\n".join(l.render() for l in part)}]
-        return _clean(await complete_json(msgs, model, max_tokens=config.SUMMARY_MAX_TOKENS), ids)
+        return _clean(await complete_json(msgs, model, max_tokens=config.SUMMARY_MAX_TOKENS, fallback=False), ids)
 
     # Gemini parts run together; Groq's per-minute token limit needs them one at a time.
     if is_gemini(model):
@@ -197,4 +212,4 @@ async def summarize(lines: list[ChatLine], chat: str | None = None, model: str |
     merge = [{"role": "system", "content": MERGE_SYSTEM},
              {"role": "user", "content": "\n\n".join(f"PART {i + 1}:\n{json.dumps(r, ensure_ascii=False)}"
                                                       for i, r in enumerate(results))}]
-    return {**_clean(await complete_json(merge, model, max_tokens=config.SUMMARY_MAX_TOKENS), ids), **stats}
+    return {**_clean(await complete_json(merge, model, max_tokens=config.SUMMARY_MAX_TOKENS, fallback=False), ids), **stats}

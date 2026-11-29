@@ -2,7 +2,7 @@
 
 All numbers below come from saved runs of [`run_eval.py`](run_eval.py) and [`compare_strategies.py`](compare_strategies.py). Everything was measured on the **held-out test split** of the [Telglish dataset](../data/README.md), which the app never sees.
 
-**Setup:** GPT-OSS-120B on Groq, reasoning effort "low", temperature 0.3. Translations are graded by a **different** model (Qwen 3.8 27B) as the judge. "Correct" means a judge score of 4 or 5 out of 5 (meaning preserved).
+**Setup:** sections 1–5 use GPT-OSS-120B on Groq, reasoning effort "low", temperature 0.3; section 6 compares Gemini Flash-Lite, now the default. Translations are graded by a **different** model (Qwen 3.8 27B) as the judge. "Correct" means a judge score of 4 or 5 out of 5 (meaning preserved).
 
 > **Caveat:** the test sentences were drafted with an LLM and reviewed by a native speaker. LLM-written text is cleaner than real chat, so treat these scores as an **upper bound** on real-world accuracy.
 
@@ -137,18 +137,36 @@ The lenient self-graded judge overstated accuracy by 30 points. That's why the e
 
 These samples are too small to quote as final numbers. Full runs (158 detection rows, 50 Telugu-script pairs) are pending.
 
-## 6. A different model: Gemini Flash-Lite on the failing sentences
+## 6. A different model: Gemini Flash-Lite (now the default)
 
-Every prompting strategy left the dialect words unfixed, which pointed to a model knowledge gap. So the 32 sentences GPT-OSS-120B still gets wrong (with the pivot) were re-run on **Gemini Flash-Lite** (`gemini-flash-lite-latest`, Google's free tier), with the same pipeline, prompts and judge.
+Every prompting strategy left the dialect words unfixed, which pointed to a model knowledge gap. So the same pipeline (retrieval + Telugu-script step), prompts and judge were run on **Gemini Flash-Lite** (`gemini-flash-lite-latest`, Google's free tier).
+
+**First, the 32 sentences GPT-OSS gets wrong:** Gemini got all 32 right, including the dialect words no prompt had fixed: `aadu… ethatledu` ("he isn't picking up"), `sanchi pattuko` ("hold this bag"), `kodi pandelu` ("cockfights"), `yerugudu` ("I know him").
+
+**Then the full 140-sentence test set** (29 Nov 2026), to check it keeps what GPT-OSS gets right:
 
 | | GPT-OSS-120B | Gemini Flash-Lite |
 |---|---|---|
-| The 32 failing sentences, correct | 0 / 32 | **32 / 32** |
-| Average judge score on them | ≤ 3 | 4.69 |
+| **Correct meaning** (judge ≥ 4) | 77.1% (108/140) | **97.1% (136/140)** |
+| Average judge score (1–5) | 4.14 | **4.74** |
+| Sentences fixed / broken vs GPT-OSS | | 30 fixed, 2 broken |
 
-It fixed all of them, including the dialect words no prompt had fixed: `aadu… ethatledu` ("he isn't picking up"), `sanchi pattuko` ("hold this bag"), `kodi pandelu` ("cockfights"), `yerugudu` ("I know him").
+| Dialect (7 sentences each) | GPT-OSS-120B | Gemini Flash-Lite |
+|---|---|---|
+| Andhra | 29% | **86%** |
+| Telangana | 57% | **100%** |
+| Rayalaseema | 71% | **100%** |
+| Neutral (119 sentences) | 82% | **97%** |
 
-**Not yet a full comparison.** This only shows Gemini fixes GPT-OSS's failures, not that it keeps the 108 sentences GPT-OSS gets right. A full 140-sentence run is the next step. Also, the test set was drafted by an LLM whose name wasn't recorded; if it was a Gemini model, Gemini would have an advantage.
+Biggest category gains: everyday chat 43% → 100%, college and exams 57% → 86%. Office work is the only category that didn't improve (86% for both).
+
+**The 4 sentences Gemini still gets wrong:**
+- Two that GPT-OSS got right are near misses the strict judge marks down: "pressure for the deadline" dropped "on us", and "What would I have done without you?" is a question where the reference says "I don't know what I would have done".
+- Two are wrong for both models: `notes pampava?` (a request, "Can you send the notes?") became "Did you send the notes?", and `sardutanu` ("I'll arrange it") became "I'll put it away".
+
+**Is the comparison fair?** Same 140 sentences, same prompts and pipeline, and the same third model (Qwen) as judge for both. The test set wasn't drafted by a Gemini model, so Gemini has no "own writing" advantage. The usual caveat stays: the sentences are cleaner than real chat, so 97% is an upper bound.
+
+**Decision:** Gemini Flash-Lite is now the default model whenever a Gemini key is set. If a Gemini call fails because its free daily quota (500 requests) is used up, it's rate-limited or overloaded, the app retries once on GPT-OSS-120B instead of failing. The evaluation scripts turn that fallback off, so a Gemini score is never secretly a GPT-OSS score.
 
 ## 7. Grounded support agent: retrieval and hallucinations
 

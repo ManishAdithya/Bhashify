@@ -44,16 +44,16 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 
 | | |
 |---|---|
-| **Correct meaning** (graded by a separate judge model) | **77.1%** with the Telugu-script step (the default) · 73.6% translating directly |
+| **Correct meaning** (graded by a separate judge model) | **97.1%** with Gemini Flash-Lite (the default) · 77.1% with GPT-OSS-120B |
+| Dialects (Andhra · Telangana · Rayalaseema) | **86% · 100% · 100%** with Gemini · 29% · 57% · 71% with GPT-OSS |
 | Telugu-script input | 100% (7/7) |
-| Weakest areas | dialects (Andhra 3.0/5, Telangana 3.3/5), everyday chat and college slang (3.3/5) |
-| Time to first word | ~1.6 s with the Telugu-script step (~0.8 s without) |
+| Still wrong with Gemini | 4 of 140: two near misses, two misread verbs (`pampava?` as "did you send" instead of "can you send") |
 
 **What the evaluation found:**
-- **Most errors are vocabulary gaps, not slang.** The model doesn't know common verbs in romanized form: `lechaledu` (woke up) became "fell asleep", `vandutunnav` (cooking) became "bringing".
+- **Switching model mattered more than any prompt.** Every prompting strategy left dialect words unfixed; Gemini Flash-Lite raised accuracy from 77.1% to **97.1%** on the same 140 sentences (30 fixed, 2 broken), with the biggest gains on dialects and everyday chat. It's now the default, with GPT-OSS as an automatic fallback.
+- **With GPT-OSS, most errors were vocabulary gaps, not slang.** The model doesn't know common verbs in romanized form: `lechaledu` (woke up) became "fell asleep", `vandutunnav` (cooking) became "bringing".
 - **Retrieving similar examples was neutral overall** (6 sentences fixed, 6 broken), with small gains on dialects. It's kept for those gains.
-- **Converting to Telugu script before translating** raised accuracy from 73.6% to **77.1%** on the full test set (11 sentences fixed, 6 broken). That's smaller than the ~80% a targeted experiment predicted, and close to run-to-run noise, but it held up. **It's on by default**, at the cost of a second model call. Dialect vocabulary stays unfixed by any prompting strategy.
-- **A different model fixed what prompting couldn't.** Gemini Flash-Lite got all 32 sentences GPT-OSS still fails right, dialect words included. A full 140-sentence comparison is pending.
+- **Converting to Telugu script before translating** (measured with GPT-OSS) raised accuracy from 73.6% to **77.1%** on the full test set (11 sentences fixed, 6 broken). That's smaller than the ~80% a targeted experiment predicted, and close to run-to-run noise, but it held up. **It's on by default**, at the cost of a second model call. Dialect vocabulary stays unfixed by any prompting strategy.
 - **A model grading its own answers overstated accuracy by 30 points** (80% vs 50% in a pilot), so translations are graded by a different model with a strict, meaning-by-meaning prompt.
 
 ## Features
@@ -61,6 +61,7 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 - **Chrome extension (Manifest V3) for WhatsApp Web:** side panel, content script that reads and scrolls the chat, inline Translate buttons, right-click menu
 - **Chat summaries** (`/api/summarize`): structured JSON (overview, important details with message references, who said what, action items); long chats are split into parts and merged (map-reduce). Uses Gemini Flash-Lite when a Gemini key is set (large context, best on Telglish in our tests), GPT-OSS otherwise
 - **LLM language detection, run in parallel** with each translation: Telglish vs. romanized Telugu vs. Telugu script, the dialect, and a polite refusal for other languages (Hindi, Tamil…)
+- **Gemini Flash-Lite by default, GPT-OSS-120B as fallback:** if Gemini's free daily quota runs out or it's overloaded, the same request is answered by GPT-OSS on Groq instead of failing
 - **Telugu-script pivot:** the model first writes the message in Telugu script (shown above the English), then translates it. Fixed about a third of the failing translations
 - **Retrieval of similar examples (RAG):** the 4 closest sentences from a reviewed example pool are added to every translation prompt
 - **Installable web app** (manifest + service worker) with a demo video
@@ -99,7 +100,7 @@ Extension ──POST /api/translate/stream──▶ FastAPI
                                           │ 5. stream the answer; language detection runs
                                           │    in parallel the whole time (JSON)
    ◀── event: meta (examples, script) ────┤
-   ◀── event: token "What" ───────────────┤ ◀── tokens from GPT-OSS-120B on Groq
+   ◀── event: token "What" ───────────────┤ ◀── tokens from Gemini Flash-Lite
    ◀── event: detect "Telglish · Telangana"┤ ◀── arrives between tokens, whenever ready
    ◀── event: token " are" ───────────────┤
    ◀── event: done (timings) ─────────────┘
@@ -118,17 +119,17 @@ Extension ──POST /api/translate/stream──▶ FastAPI
 | **The extension reads the page; the server never sees WhatsApp** | No WhatsApp login, API or scraping server: the content script reads only what is already on the user's screen, and only on a click. |
 | **Message ids in the summary** | The model cites `m12`-style ids for each detail; the server drops ids that don't exist, and the panel shows the original message behind every detail, so a reader can check the summary. |
 | **Dates parsed from all messages at once** | WhatsApp writes dates in the computer's locale. `27/11` vs `11/27` is decided from every date in the chat (a part above 12 must be the day), not message by message. |
-| **GPT-OSS-120B** as the default model | It handled Telglish slang best in side-by-side tests (Qwen translated `bey` as "girl"). Llama models were retired by the provider mid-project, so the provider-agnostic design paid off. |
+| **Gemini Flash-Lite as the default model**, GPT-OSS-120B as fallback | Gemini scored 97.1% against GPT-OSS's 77.1% on the full test set; prompting alone never fixed GPT-OSS's dialect errors. The fallback keeps the app working when Gemini's free daily quota (500 requests) runs out. Both are reached through the same OpenAI-compatible client, so switching was a config change, as it was when the provider retired Llama mid-project. |
 
 ## Limitations
 
 - **Summaries aren't measured yet** the way translations are. They were checked by hand on sample chats; a labelled set of real group chats is on the roadmap.
 - **WhatsApp Web can change its page structure** at any time, which would break reading messages. The extension relies on one stable attribute (`data-pre-plain-text`) and falls back where it can.
 - **Text only:** voice notes, images and stickers aren't summarized.
-- **77% means about 1 in 4–5 translations loses meaning**, mostly on everyday verbs and dialect words.
+- **97% is on clean, LLM-drafted test sentences.** Real chat is messier, so real-world accuracy will be lower; real messages from groups are the next thing to add to the test set.
 - **The test sentences were LLM-drafted** (then reviewed by a native speaker). They're cleaner than real chat, so the score is an upper bound.
-- **Free-tier API limits:** about 200k tokens/day, and each translation now takes 3 model calls (script, answer, detection), so that's roughly 40 messages a day. The public server is rate-limited accordingly.
-- **The Telugu-script step adds latency** (~0.8 s before the first word) and doesn't fix dialect words the model has never learned.
+- **Free-tier API limits:** Gemini allows 500 requests a day and each translation uses 2 (Telugu-script step + answer), shared with summaries; after that, GPT-OSS on Groq (about 200k tokens a day) takes over. The public server is rate-limited accordingly.
+- **A translation takes about 2–3 s** (the Telugu-script step plus the answer), and Gemini sends the answer in one piece rather than word by word.
 - **One reviewer**, so dialect judgments reflect one native speaker.
 
 ## Run it locally
@@ -213,7 +214,7 @@ The live site runs on [Vercel](https://vercel.com): import this repo, add `GROQ_
 - [x] Test a Telugu-script pivot and adopt it (+3.5 points on the full test set; see eval/RESULTS.md)
 - [x] Confirm the pivot with a full 140-sentence run (77.1%)
 - [ ] Add real chat messages to the test set and report their score separately
-- [ ] Full 140-sentence translation run with Gemini Flash-Lite (it fixed 32/32 of GPT-OSS's failures)
+- [x] Full 140-sentence run with Gemini Flash-Lite (97.1%) and make it the default, with a GPT-OSS fallback
 - [ ] Compare with a stronger or Indic-specialised model
 - [ ] Fine-tune a small model on Telglish → English pairs and compare it with prompting
 
