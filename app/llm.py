@@ -158,7 +158,8 @@ async def complete_json(messages: list[dict], model: str | None = None, max_toke
 
 def _friendly_error(exc: Exception) -> str:
     name = type(exc).__name__
-    msg = str(exc)
+    # Gemini's message is only "Error code: 429"; the reason ("requests per day") is in the body.
+    msg = f"{exc} {getattr(exc, 'body', '') or ''}"
     if "AuthenticationError" in name or "401" in msg:
         return "Invalid API key. Check LLM_API_KEY / GROQ_API_KEY (or GEMINI_API_KEY) in your .env file."
     if ("RateLimit" in name or "429" in msg) and ("per day" in msg or "TPD" in msg or "RPD" in msg or "PerDay" in msg):

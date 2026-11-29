@@ -36,7 +36,7 @@ Behind it is an LLM backend that understands Telugu the way people actually type
 
 ## The problem
 
-Most Telugu speakers type Telugu in Roman script, mixing in English words: `naa order inka raledhu`, `repu exam undi bro`. Spelling is never consistent (`ledu` / `ledhu` / `ledhuu`), and Telangana, coastal Andhra and Rayalaseema use different words. Translation tools expect Telugu script (తెలుగు) and break on this, yet support teams, chatbots and moderation tools in Andhra Pradesh and Telangana all need to understand it.
+Most Telugu speakers type Telugu in Roman script, mixing in English words: `naa order inka raledhu`, `repu exam undi bro`. Spelling is never consistent (`ledu` / `ledhu` / `ledhuu`), and Telangana, coastal Andhra and Rayalaseema use different words. Translation tools expect Telugu script (తెలుగు) and break on this, so in a class or office group where everyone types like this, anyone who doesn't speak Telugu is left out.
 
 ## Results at a glance
 
@@ -52,42 +52,22 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 **What the evaluation found:**
 - **Most errors are vocabulary gaps, not slang.** The model doesn't know common verbs in romanized form: `lechaledu` (woke up) became "fell asleep", `vandutunnav` (cooking) became "bringing".
 - **Retrieving similar examples was neutral overall** (6 sentences fixed, 6 broken), with small gains on dialects. It's kept for those gains.
-- **Converting to Telugu script before translating** raised accuracy from 73.6% to **77.1%** on the full test set (11 sentences fixed, 6 broken). That's smaller than the ~80% a targeted experiment predicted, and close to run-to-run noise, but it held up. **It's on by default in Translate mode**, at the cost of a second model call. Dialect vocabulary stays unfixed by any prompting strategy.
+- **Converting to Telugu script before translating** raised accuracy from 73.6% to **77.1%** on the full test set (11 sentences fixed, 6 broken). That's smaller than the ~80% a targeted experiment predicted, and close to run-to-run noise, but it held up. **It's on by default**, at the cost of a second model call. Dialect vocabulary stays unfixed by any prompting strategy.
 - **A different model fixed what prompting couldn't.** Gemini Flash-Lite got all 32 sentences GPT-OSS still fails right, dialect words included. A full 140-sentence comparison is pending.
 - **A model grading its own answers overstated accuracy by 30 points** (80% vs 50% in a pilot), so translations are graded by a different model with a strict, meaning-by-meaning prompt.
-
-## Grounded support agent
-
-Support mode answers customer questions **only from a help centre**, cites every fact, and says *"I don't have that information"* instead of guessing.
-
-> **Customer:** *dabbulu cut ayyayi kani order place avvaledu, malli pay cheyyala?*
-> **Agent:** *…malli ade order ki ventane pay cheyyakandi andi* `kb-08`*. Oka vela order 30 minutes lo confirm avvakapothe, aa amount automatic ga 5 to 7 working days lo mee original payment method ke refund avtundi andi* `kb-08`*.*
-> Sources: **kb-08** Payment deducted but order not placed
-
-The help centre is in **English** and the questions are in **Telglish**, so finding the right article is a cross-lingual problem: `dabbulu cut ayyayi` shares no words with "money debited". Measured on 65 questions (53 answerable, 12 not), with a fictional shop's 28 help articles:
-
-| | |
-|---|---|
-| Right article found first | **96%** with multilingual embeddings · 81% with word matching |
-| Answerable questions answered correctly | **100%** (53/53), every claim supported by an article |
-| Unanswerable questions: said it doesn't know | **92%** (11/12), invented nothing |
-
-The first run found real failure modes: answers cut off by hidden model "thinking", and one invented policy ("we don't ship to the US"). Both are fixed and covered by tests. Details: [eval/RESULTS.md section 7](eval/RESULTS.md). The test questions are drafted and still need a native speaker's review.
 
 ## Features
 
 - **Chrome extension (Manifest V3) for WhatsApp Web:** side panel, content script that reads and scrolls the chat, inline Translate buttons, right-click menu
 - **Chat summaries** (`/api/summarize`): structured JSON (overview, important details with message references, who said what, action items); long chats are split into parts and merged (map-reduce). Uses Gemini Flash-Lite when a Gemini key is set (large context, best on Telglish in our tests), GPT-OSS otherwise
-- **5 modes:** translate to English · explain word by word (with dialect) · convert to Telugu script · chat assistant that replies in *your* Telglish style · **grounded customer-support agent** (below)
-- **LLM language detection, run in parallel** with the answer: Telglish vs. romanized Telugu vs. Telugu script, the dialect, and a polite refusal for other languages (Hindi, Tamil…)
-- **Telugu-script pivot:** in Translate mode the model first writes the message in Telugu script (shown above the answer), then translates it. Fixed about a third of the failing translations
-- **Retrieval of similar examples (RAG):** the 4 closest sentences from a reviewed example pool are added to every prompt
-- **Token-by-token streaming** over Server-Sent Events
-- **Structured insights** as JSON: intent, sentiment, urgency, entities, suggested reply
-- **Rate limiting** per visitor and globally, so a public demo can't drain the API quota
+- **LLM language detection, run in parallel** with each translation: Telglish vs. romanized Telugu vs. Telugu script, the dialect, and a polite refusal for other languages (Hindi, Tamil…)
+- **Telugu-script pivot:** the model first writes the message in Telugu script (shown above the English), then translates it. Fixed about a third of the failing translations
+- **Retrieval of similar examples (RAG):** the 4 closest sentences from a reviewed example pool are added to every translation prompt
+- **Installable web app** (manifest + service worker) with a demo video
+- **Rate limiting** per visitor and globally, so the public server can't drain the API quota
 - **300-sentence Telglish dataset**, LLM-drafted and reviewed by a native speaker, with a local review tool ([data/README.md](data/README.md))
 - **Evaluation pipeline:** detection accuracy, chrF, LLM-as-a-judge, per-category scores, strategy experiments
-- **77 Python tests + 6 JavaScript tests** (offline, demo mode), GitHub Actions CI, Docker image, Vercel deploy
+- **82 Python tests + 6 JavaScript tests** (offline, demo mode), GitHub Actions CI, Docker image, Vercel deploy
 
 ## How it works
 
@@ -104,18 +84,18 @@ the start time                                              5. merge the parts; 
                                      who_said_what, action_items
 ```
 
-**Translation (streamed):**
+**Translating a message:**
 
 ```
-Browser ──POST /api/translate/stream──▶ FastAPI
+Extension ──POST /api/translate/stream──▶ FastAPI
                                           │ 1. rate limit (per visitor + global)
                                           │ 2. retrieve the 4 most similar pool sentences
                                           │    (character n-gram TF-IDF, <1 ms)
-                                          │ 3. Translate mode: ask the model to write the
-                                          │    message in Telugu script first (the "pivot")
+                                          │ 3. ask the model to write the message in
+                                          │    Telugu script first (the "pivot")
                                           │ 4. build prompt: Telugu rules (dialects, spelling,
                                           │    slang) + fixed examples + retrieved examples
-                                          │    + Telugu script + chat history + message
+                                          │    + Telugu script + message
                                           │ 5. stream the answer; language detection runs
                                           │    in parallel the whole time (JSON)
    ◀── event: meta (examples, script) ────┤
@@ -134,7 +114,7 @@ Browser ──POST /api/translate/stream──▶ FastAPI
 | **Character n-gram TF-IDF for retrieval**, not neural embeddings | It handles spelling variants (`ledhu` ≈ `ledu`), is instant, and needs no model download. Embeddings become worthwhile once the pool is much larger. |
 | **A held-out test split with automated leakage checks** | Tests fail if any test sentence appears in the example pool or in a prompt. Leakage was caught (and fixed) several times during development. |
 | **A different model as judge** (Qwen grades GPT-OSS) | Avoids self-preference bias, which inflated scores by 30 points in a pilot. |
-| **Write it in Telugu script first** (translate mode) | Error analysis showed most mistakes were everyday verbs misread in English letters. Models know Telugu script far better, so a first step writes it out. It fixed 13 of 37 failing sentences and broke none of 10 correct ones. If that step fails, the app translates directly instead of erroring (tested). |
+| **Write it in Telugu script first** | Error analysis showed most mistakes were everyday verbs misread in English letters. Models know Telugu script far better, so a first step writes it out. It fixed 13 of 37 failing sentences and broke none of 10 correct ones. If that step fails, the app translates directly instead of erroring (tested). |
 | **The extension reads the page; the server never sees WhatsApp** | No WhatsApp login, API or scraping server: the content script reads only what is already on the user's screen, and only on a click. |
 | **Message ids in the summary** | The model cites `m12`-style ids for each detail; the server drops ids that don't exist, and the panel shows the original message behind every detail, so a reader can check the summary. |
 | **Dates parsed from all messages at once** | WhatsApp writes dates in the computer's locale. `27/11` vs `11/27` is decided from every date in the chat (a part above 12 must be the day), not message by message. |
@@ -147,8 +127,7 @@ Browser ──POST /api/translate/stream──▶ FastAPI
 - **Text only:** voice notes, images and stickers aren't summarized.
 - **77% means about 1 in 4–5 translations loses meaning**, mostly on everyday verbs and dialect words.
 - **The test sentences were LLM-drafted** (then reviewed by a native speaker). They're cleaner than real chat, so the score is an upper bound.
-- **Free-tier API limits:** about 200k tokens/day, and each translation now takes 3 model calls (script, answer, detection), so that's roughly 40 messages a day. The public demo is rate-limited accordingly.
-- **The support agent's test questions are LLM-drafted and not yet reviewed**, and lean on English words. Real customer messages would be harder.
+- **Free-tier API limits:** about 200k tokens/day, and each translation now takes 3 model calls (script, answer, detection), so that's roughly 40 messages a day. The public server is rate-limited accordingly.
 - **The Telugu-script step adds latency** (~0.8 s before the first word) and doesn't fix dialect words the model has never learned.
 - **One reviewer**, so dialect judgments reflect one native speaker.
 
@@ -174,7 +153,7 @@ pip install -r requirements.txt
 
 **3. Add your key:** copy `.env.example` to `.env` and paste it after `GROQ_API_KEY=`.
 
-**4. Run** and open <http://localhost:8000> (API docs at `/docs`):
+**4. Run** and open <http://localhost:8000> for the website (API docs at `/docs`):
 
 ```bash
 uvicorn app.main:app --reload
@@ -197,10 +176,6 @@ python -m eval.run_eval --judge
 ```
 
 ```bash
-python cli.py --mode support "na payment cut ayindi kani order confirm kaledu"
-```
-
-```bash
 docker build -t bhashify . && docker run -p 8000:8000 --env-file .env bhashify
 ```
 
@@ -214,20 +189,18 @@ The live site runs on [Vercel](https://vercel.com): import this repo, add `GROQ_
 ├── extension/        # Chrome extension: manifest, side panel, WhatsApp content script
 ├── app/
 │   ├── summarize.py  # chat summaries for the extension (map-reduce, JSON clean-up)
-│   ├── prompts.py    # ★ prompt design: Telugu rules, modes, few-shot examples
+│   ├── prompts.py    # ★ prompt design: Telugu rules, few-shot examples
 │   ├── retrieval.py  # similar-example search (TF-IDF over character n-grams)
-│   ├── kb.py         # help-centre search: Telglish question → English article
-│   ├── support.py    # reading the agent's citations and "I don't know" replies
 │   ├── detect.py     # LLM language + dialect detection
 │   ├── ratelimit.py  # per-visitor and global rate limits
 │   ├── llm.py        # model calls: streaming, JSON mode, demo mode
 │   ├── main.py       # FastAPI server + SSE streaming endpoint
 │   └── config.py     # settings from environment variables
 ├── static/           # website (installable web app: manifest + service worker), demo video
-├── data/             # Telglish dataset, help-centre articles, support questions
+├── data/             # Telglish dataset (300 reviewed sentences, held-out test split)
 ├── eval/             # evaluation, strategy experiments, RESULTS.md
-├── tools/            # local dataset review tool, icon generator
-├── tests/            # 77 pytest tests + JS tests for the message parser (offline)
+├── tools/            # dataset review tool, icon generator, demo video
+├── tests/            # 82 pytest tests + JS tests for the message parser (offline)
 └── docs/             # learning notes on every concept used
 ```
 
@@ -235,13 +208,11 @@ The live site runs on [Vercel](https://vercel.com): import this repo, add `GROQ_
 
 - [x] WhatsApp Web extension: summaries of any period, who said what, important details, translations
 - [ ] Measure summaries: a labelled set of real (consented) group chats, scored for missed and invented details
+- [x] Installable web app and demo video
 - [ ] Publish on the Chrome Web Store
 - [x] Test a Telugu-script pivot and adopt it (+3.5 points on the full test set; see eval/RESULTS.md)
 - [x] Confirm the pivot with a full 140-sentence run (77.1%)
 - [ ] Add real chat messages to the test set and report their score separately
-- [x] Grounded support agent: cross-lingual retrieval, citations, "I don't know" (eval/RESULTS.md section 7)
-- [ ] Review the 65 support questions; add real customer messages
-- [ ] Run the support eval with GPT-OSS too
 - [ ] Full 140-sentence translation run with Gemini Flash-Lite (it fixed 32/32 of GPT-OSS's failures)
 - [ ] Compare with a stronger or Indic-specialised model
 - [ ] Fine-tune a small model on Telglish → English pairs and compare it with prompting

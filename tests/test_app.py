@@ -140,3 +140,20 @@ def test_chrf():
     assert chrf("hello world", "hello world") == 100
     assert chrf("abc", "xyz") == 0
     assert 0 < chrf("I want a refund", "I need a refund") < 100
+
+
+# ---------------------------------------------------------------- provider error messages
+class _FakeRateLimitError(Exception):
+    """Shaped like the OpenAI SDK's error: a short message, details in .body."""
+    def __init__(self, body):
+        super().__init__("Error code: 429")
+        self.body = body
+
+
+def test_daily_limit_detected_from_error_body():
+    from app.llm import _friendly_error
+    gemini = _FakeRateLimitError([{"error": {"code": 429, "message":
+        "Quota exceeded ... Generate content requests per day limit exceeded on Free Tier."}}])
+    assert _friendly_error(gemini).startswith("Daily limit")
+    minute = _FakeRateLimitError({"error": {"message": "Rate limit reached for requests per minute"}})
+    assert _friendly_error(minute).startswith("Rate limit hit")
