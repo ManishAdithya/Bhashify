@@ -74,6 +74,9 @@ if (introOn) {
       requestAnimationFrame(() => requestAnimationFrame(() => (te.style.textShadow = "none")));
     }, 810));
   }, 3180));
+  // Type the terminal line one character at a time; the cursor follows the text.
+  const tline = intro.querySelector(".tline"), line = [...tline.dataset.text];
+  line.forEach((_, i) => timers.push(setTimeout(() => (tline.textContent = line.slice(0, i + 1).join("")), 100 + i * 38)));
   const scr = intro.querySelector(".tscr");
   const t0 = performance.now();
   (function scramble(now) {
@@ -304,8 +307,19 @@ checkStatus();
 // ------------------------------------------------------------ installable web app
 // The service worker makes the site installable and lets it open offline (static/sw.js).
 if ("serviceWorker" in navigator) {
+  // A page opened by an older version keeps that version's files. When a new service worker
+  // takes over, reload once so returning visitors always get the latest site. (Not on a first
+  // visit: then there was no older worker, and the page is already the latest.)
+  const hadWorker = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadWorker || sessionStorage.getItem("bh-updated")) return;
+    sessionStorage.setItem("bh-updated", "1");
+    location.reload();
+  });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => { /* still works as a website */ });
+    navigator.serviceWorker.register("/sw.js")
+      .then((reg) => reg.update())          // check for a new version on every visit
+      .catch(() => { /* still works as a website */ });
   });
 }
 
