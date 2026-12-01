@@ -17,6 +17,16 @@
     return (el?.textContent || el?.getAttribute("title") || "").trim() || null;
   }
 
+  // Sent or received? WhatsApp's message ids start with "true_" for messages you sent and
+  // "false_" for ones you received; that has been stable for years, unlike class names
+  // (".message-in" / ".message-out" stopped matching for some users). Classes stay as a fallback.
+  function isMine(el) {
+    const id = el.closest("[data-id]")?.getAttribute("data-id") || "";
+    if (id.startsWith("true_")) return true;
+    if (id.startsWith("false_")) return false;
+    return !!el.closest(".message-out");
+  }
+
   function messageText(el) {
     // The quoted message of a reply sits in a clickable block: skip it.
     const spans = [...el.querySelectorAll("span.selectable-text")].filter((s) => !s.closest('[role="button"]'));
@@ -32,7 +42,7 @@
       const text = messageText(el);
       if (!text) continue;
       const row = el.closest("[data-id]");
-      const mine = !!el.closest(".message-out");
+      const mine = isMine(el);
       rows.push({
         key: row?.getAttribute("data-id") || `${meta.date} ${meta.time} ${meta.sender} ${text.slice(0, 40)}`,
         time: meta.time,
@@ -134,7 +144,7 @@
       const meta = P.parsePre(m.getAttribute("data-pre-plain-text"));
       const text = messageText(m);
       if (!meta || !text) continue;
-      const who = m.closest(".message-out") ? "Me" : label(meta.sender);
+      const who = isMine(m) ? "Me" : label(meta.sender);
       lines.push(`${who}: ${text.slice(0, 300)}`);
     }
     return lines;
@@ -187,8 +197,8 @@
   let queued = false;
   function scan() {
     queued = false;
-    for (const el of document.querySelectorAll("#main .message-in [data-pre-plain-text]:not([data-bhashify])")) {
-      if (messageText(el)) addButton(el);
+    for (const el of document.querySelectorAll("#main [data-pre-plain-text]:not([data-bhashify])")) {
+      if (!isMine(el) && messageText(el)) addButton(el);
     }
   }
   new MutationObserver(() => {

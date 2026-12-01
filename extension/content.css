@@ -12,7 +12,8 @@
   opacity: 0;
   transition: opacity 0.15s;
 }
-.message-in:hover .bhashify-btn,
+[data-id]:hover .bhashify-btn,
+[data-bhashify]:hover .bhashify-btn,
 .bhashify-btn:focus-visible,
 [data-bhashify]:has(.bhashify-result) .bhashify-btn { opacity: 1; }
 .bhashify-btn:hover { background: rgba(255, 122, 47, 0.2); }
