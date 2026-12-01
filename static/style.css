@@ -326,3 +326,7 @@ html { scroll-behavior: smooth; }
 @media (max-width: 920px) {
   .navlink { display: none; }
 }
+
+/* accuracy chart */
+.accuracy-chart { margin: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border-strong); background: #0a0b0e; }
+.accuracy-chart img { display: block; width: 100%; height: auto; }

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="'Segoe UI', Inter, Arial, sans-serif">
+  <title>How Bhashify got more accurate</title>
+  <desc>Everyday Telglish messages: 74% at the start, 77% with a Telugu-script step, 97% after switching to Gemini. Hard messages: 75% read alone, 82% with the earlier chat messages, next goal about 90%.</desc>
+  <rect width="1200" height="720" fill="#0a0b0e"/>
+
+  <text x="60" y="80" fill="#eef0f3" font-size="44" font-weight="800">How Bhashify got more accurate</text>
+  <text x="60" y="120" fill="#8e96a3" font-size="20">Out of every 100 messages, how many were translated with the right meaning</text>
+
+  <!-- Left panel: everyday messages -->
+  <rect x="60" y="160" width="520" height="500" rx="18" fill="#121419" stroke="#252a34"/>
+  <text x="90" y="208" fill="#eef0f3" font-size="24" font-weight="700">Everyday messages</text>
+  <text x="90" y="236" fill="#8e96a3" font-size="16">140 normal Telglish sentences</text>
+  <line x1="90" y1="600" x2="550" y2="600" stroke="#343a47" stroke-width="2"/>
+
+  <rect x="92" y="378" width="110" height="222" rx="8" fill="#2b303b"/>
+  <text x="147" y="364" fill="#eef0f3" font-size="32" font-weight="800" text-anchor="middle">74%</text>
+  <text x="147" y="628" fill="#8e96a3" font-size="15" text-anchor="middle">Start</text>
+  <text x="147" y="648" fill="#5d6472" font-size="14" text-anchor="middle">(older model)</text>
+
+  <rect x="265" y="369" width="110" height="231" rx="8" fill="#2b303b"/>
+  <text x="320" y="355" fill="#eef0f3" font-size="32" font-weight="800" text-anchor="middle">77%</text>
+  <text x="320" y="628" fill="#8e96a3" font-size="15" text-anchor="middle">+ Telugu-script</text>
+  <text x="320" y="648" fill="#8e96a3" font-size="15" text-anchor="middle">step</text>
+
+  <rect x="438" y="309" width="110" height="291" rx="8" fill="#ff7a2f"/>
+  <text x="493" y="295" fill="#ff7a2f" font-size="32" font-weight="800" text-anchor="middle">97%</text>
+  <text x="493" y="628" fill="#eef0f3" font-size="15" font-weight="700" text-anchor="middle">Switched to</text>
+  <text x="493" y="648" fill="#eef0f3" font-size="15" font-weight="700" text-anchor="middle">Gemini (now)</text>
+
+  <!-- Right panel: hard messages -->
+  <rect x="620" y="160" width="520" height="500" rx="18" fill="#121419" stroke="#252a34"/>
+  <text x="650" y="208" fill="#eef0f3" font-size="24" font-weight="700">Hard messages</text>
+  <text x="650" y="236" fill="#8e96a3" font-size="16">100 with typos, one-word replies, slang, sarcasm</text>
+  <line x1="650" y1="600" x2="1110" y2="600" stroke="#343a47" stroke-width="2"/>
+
+  <rect x="652" y="375" width="110" height="225" rx="8" fill="#2b303b"/>
+  <text x="707" y="361" fill="#eef0f3" font-size="32" font-weight="800" text-anchor="middle">75%</text>
+  <text x="707" y="628" fill="#8e96a3" font-size="15" text-anchor="middle">Message read</text>
+  <text x="707" y="648" fill="#8e96a3" font-size="15" text-anchor="middle">alone</text>
+
+  <rect x="825" y="354" width="110" height="246" rx="8" fill="#ff7a2f"/>
+  <text x="880" y="340" fill="#ff7a2f" font-size="32" font-weight="800" text-anchor="middle">82%</text>
+  <text x="880" y="628" fill="#eef0f3" font-size="15" font-weight="700" text-anchor="middle">+ Earlier chat</text>
+  <text x="880" y="648" fill="#eef0f3" font-size="15" font-weight="700" text-anchor="middle">messages (now)</text>
+
+  <rect x="999" y="331" width="108" height="268" rx="8" fill="none" stroke="#ff7a2f" stroke-width="2" stroke-dasharray="8 6" opacity="0.7"/>
+  <text x="1053" y="316" fill="#8e96a3" font-size="28" font-weight="800" text-anchor="middle">~90%</text>
+  <text x="1053" y="628" fill="#8e96a3" font-size="15" text-anchor="middle">Next goal</text>
+  <text x="1053" y="648" fill="#5d6472" font-size="14" text-anchor="middle">(slang dictionary)</text>
+
+  <text x="60" y="698" fill="#5d6472" font-size="14">Each translation is graded by a separate AI model against answers written in advance. Dashed bar = goal, not yet measured.</text>
+</svg>
