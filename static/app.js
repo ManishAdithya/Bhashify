@@ -33,41 +33,47 @@ if (introOn) {
     s.style.setProperty("--y", Math.round(innerHeight * (0.74 + Math.random() * 0.3)) + "px");
     rainBox.append(s);
   }
-  // The one అ: it falls with the rest, is caught mid-air (a small bounce, a glow, a ring),
-  // hangs there while the others land and fade, then rises and grows into the big అ.
-  // Its path is computed from the window size, never measured from a falling letter.
+  // The one అ: it falls and lands exactly like the other letters. When they fade (2.6s) it
+  // glows and bounces once, then flies to its place and grows into the big అ.
+  // Heights are in vh, applied by the browser every frame.
   const caught = document.createElement("span");
   caught.className = "caught"; caught.innerHTML = '<span class="c-in">అ</span>';
   const cIn = caught.firstChild;
   caught.style.left = "48vw";
   intro.append(caught);
-  // Heights in vh, applied by the browser every frame: no pixel size read once at start-up.
-  caught.animate([
-    { transform: "translateY(-60px)", easing: "cubic-bezier(.5,0,.75,0)" },
-    { transform: "translateY(calc(38vh + 14px))", offset: .78, easing: "cubic-bezier(.2,.8,.3,1)" },
-    { transform: "translateY(38vh)" },
-  ], { delay: 550, duration: 1000, fill: "both" });
-  timers.push(setTimeout(() => { caught.classList.add("lit"); intro.classList.add("spot"); }, 1330));
+  const LAND = "calc(80vh - 6px)";
+  caught.animate([                                   // the same fall as the rain (rain-fall in style.css)
+    { transform: "translateY(-8vh)", easing: "cubic-bezier(.5,0,.75,0)" },
+    { transform: "translateY(80vh)", offset: .85 },
+    { transform: `translateY(${LAND})` },
+  ], { delay: 700, duration: 1100, fill: "both" });
+  timers.push(setTimeout(() => {
+    caught.classList.add("lit");
+    caught.animate([                                 // one bounce where it landed
+      { transform: `translateY(${LAND})`, easing: "cubic-bezier(.2,.7,.3,1)" },
+      { transform: "translateY(calc(80vh - 70px))", offset: .45, easing: "cubic-bezier(.6,0,.8,.4)" },
+      { transform: `translateY(${LAND})` },
+    ], { duration: 520, fill: "forwards" });
+  }, 2650));
   timers.push(setTimeout(() => {
     const te = intro.querySelector(".imark .te");
     const from = caught.getBoundingClientRect(), to = te.getBoundingClientRect();
     const s = parseFloat(getComputedStyle(te).fontSize) / parseFloat(getComputedStyle(cIn).fontSize);
     const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
-    const timing = { duration: 750, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" };
+    const timing = { duration: 800, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" };
     caught.animate([
-      { transform: "translateY(38vh)" },
-      { transform: `translate(${dx}px, calc(38vh + ${dy - 20}px))`, offset: .8 },
-      { transform: `translate(${dx}px, calc(38vh + ${dy}px))` },
+      { transform: `translateY(${LAND})` },
+      { transform: `translate(${dx}px, calc(${LAND} + ${dy - 24}px))`, offset: .8 },
+      { transform: `translate(${dx}px, calc(${LAND} + ${dy}px))` },
     ], timing);
-    cIn.style.transition = "text-shadow .3s ease";   // from here the flight animation does the growing
-    cIn.animate([{ scale: "2.2" }, { scale: String(s * 1.08), offset: .8 }, { scale: String(s) }], timing);
+    cIn.animate([{ scale: "1" }, { scale: String(s * 1.08), offset: .8 }, { scale: String(s) }], timing);
     // Hand over to the big అ when the flight ends; it keeps the glow for a moment, then lets it go.
     timers.push(setTimeout(() => {
       Object.assign(te.style, { opacity: 1, textShadow: getComputedStyle(cIn).textShadow, transition: "text-shadow .8s ease" });
       caught.remove();
       requestAnimationFrame(() => requestAnimationFrame(() => (te.style.textShadow = "none")));
-    }, 760));
-  }, 3000));
+    }, 810));
+  }, 3180));
   const scr = intro.querySelector(".tscr");
   const t0 = performance.now();
   (function scramble(now) {
