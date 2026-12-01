@@ -48,11 +48,13 @@ export async function summarizeChat({ chat, start, end, messages }) {
 
 // Translate one message. The server streams Server-Sent Events: "meta" (incl. the
 // Telugu-script reading), "token" (pieces of the English), "detect", "done" or "error".
-export async function translate(text, onProgress) {
+// `context`: the messages just before it ("A: ..."), so short replies like "sare" and
+// shortened words can be understood.
+export async function translate(text, onProgress, context = []) {
   const res = await call("/api/translate/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: text.slice(0, 1500), mode: "translate" }),
+    body: JSON.stringify({ text: text.slice(0, 1500), mode: "translate", context: context.slice(-6) }),
   });
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

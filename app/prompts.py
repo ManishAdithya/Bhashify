@@ -38,6 +38,13 @@ use different words and endings. Understand all of them.
 - Politeness markers matter: "andi", "garu", "meeru" (respectful you) vs "nuvvu" (casual you).
 - English words keep their English meaning even when given Telugu endings: \
 "order chesanu", "cancel cheyyandi", "phone ethatledu", "tension ga undi", "late ayindi".
+- Chat typing is fast and sloppy: vowels and letters get dropped or swapped, and voice typing \
+mishears words. Read a strange word by its SOUND and the sentence around it before deciding \
+what it means, and don't mistake it for a name: "chskunta" = "cheskunta" (I'll do it), \
+"tlidu" = "telidu" (don't know), "rldu" = "raledu" (didn't come), "evrki" = "evariki" (to whom), \
+"mrng"/"evng" = morning/evening. English words are often spelled by sound too ("sundy", "librery").
+- Watch the small endings that flip the meaning: "-aku" / "-oddu" / "-vaddu" = don't, \
+"-poya" / "-poyanu" = it happened to me (forgot, lost, slept), "-ledu" = didn't / isn't.
 
 General rules:
 - Understand the MEANING and INTENT, not just individual words. Translate idioms naturally.

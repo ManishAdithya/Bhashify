@@ -48,12 +48,14 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 | Dialects (Andhra · Telangana · Rayalaseema) | **86% · 100% · 100%** with Gemini · 29% · 57% · 71% with GPT-OSS |
 | Telugu-script input | 100% (7/7) |
 | Still wrong with Gemini | 4 of 140: two near misses, two misread verbs (`pampava?` as "did you send" instead of "can you send") |
+| **Hard chat messages** (typos, one-word replies, slang, sarcasm, mixed script) | **82/100**, up from 75 · short replies 13 → 18 of 20 · typos 9 → 14 of 20 |
 
 **What the evaluation found:**
 - **Switching model mattered more than any prompt.** Every prompting strategy left dialect words unfixed; Gemini Flash-Lite raised accuracy from 77.1% to **97.1%** on the same 140 sentences (30 fixed, 2 broken), with the biggest gains on dialects and everyday chat. It's now the default, with GPT-OSS as an automatic fallback.
 - **With GPT-OSS, most errors were vocabulary gaps, not slang.** The model doesn't know common verbs in romanized form: `lechaledu` (woke up) became "fell asleep", `vandutunnav` (cooking) became "bringing".
 - **Retrieving similar examples was neutral overall** (6 sentences fixed, 6 broken), with small gains on dialects. It's kept for those gains.
 - **Converting to Telugu script before translating** (measured with GPT-OSS) raised accuracy from 73.6% to **77.1%** on the full test set (11 sentences fixed, 6 broken). That's smaller than the ~80% a targeted experiment predicted, and close to run-to-run noise, but it held up. **It's on by default**, at the cost of a second model call. Dialect vocabulary stays unfixed by any prompting strategy.
+- **Messy chat needs the conversation, not just better rules.** On 100 hard messages, rules for repairing shortened words ("mrchpoya", "petku") changed nothing alone (73 vs 75). With the 5 earlier messages as context they lifted typos from 9 to 14 of 20, and a note beside one-word replies ("sare") lifted those from 13 to 18 of 20. The 140-sentence score stayed at 97.1%.
 - **A model grading its own answers overstated accuracy by 30 points** (80% vs 50% in a pilot), so translations are graded by a different model with a strict, meaning-by-meaning prompt.
 
 ## Features
@@ -213,7 +215,8 @@ The live site runs on [Vercel](https://vercel.com): import this repo, add `GROQ_
 - [ ] Publish on the Chrome Web Store
 - [x] Test a Telugu-script pivot and adopt it (+3.5 points on the full test set; see eval/RESULTS.md)
 - [x] Confirm the pivot with a full 140-sentence run (77.1%)
-- [ ] Add real chat messages to the test set and report their score separately
+- [x] A separate set of 100 hard chat messages with their earlier messages; use that context when translating (75 → 82)
+- [ ] Add real (consented) chat messages to the test set and report their score separately
 - [x] Full 140-sentence run with Gemini Flash-Lite (97.1%) and make it the default, with a GPT-OSS fallback
 - [ ] Compare with a stronger or Indic-specialised model
 - [ ] Fine-tune a small model on Telglish → English pairs and compare it with prompting

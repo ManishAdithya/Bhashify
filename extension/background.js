@@ -25,7 +25,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type !== "translate") return false;
-  translate(msg.text)
+  translate(msg.text, undefined, Array.isArray(msg.context) ? msg.context : [])
     .then((r) => sendResponse({ ok: true, ...r }))
     .catch((err) => sendResponse({ ok: false, error: err.message }));
   return true; // answer asynchronously

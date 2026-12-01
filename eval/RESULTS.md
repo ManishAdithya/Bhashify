@@ -202,7 +202,41 @@ Support mode answers customer questions from a small English help centre (`data/
 
 The remaining miss: asked about a cricket match, it gave the "I only understand Telugu" reply instead of "I can only help with ShopKart". Not a hallucination, but the wrong refusal. A prompt rule fixes it in spot checks (cricket, weather), not yet in a full run.
 
-**Caveats:** 65 questions is small, and they were drafted, not real. The judge passed one small overclaim (*"ShopKart has no phone number"*, when the article simply lists none), so it can be lenient on claims about what doesn't exist. GPT-OSS, the app's default model, hasn't been run on this yet (that day's Groq quota went on section 3).
+**GPT-OSS-120B on the same 65 questions** (the fallback model): answerable questions 100% correct, but every claim supported only 96.2% of the time and a correct article cited 92.5%. The bigger gap is on unanswerable questions: it said it had no information only **58.3%** of the time (Gemini: 91.7%). That's another reason Gemini is the default.
+
+**Caveats:** 65 questions is small, and they were drafted, not real. The judge passed one small overclaim (*"ShopKart has no phone number"*, when the article simply lists none), so it can be lenient on claims about what doesn't exist.
+
+## 8. Hard chat messages: typos, short replies, slang, sarcasm
+
+The 140 test sentences are clean and stand alone. Group chat isn't: words lose letters ("mrchpoya", "petku"), replies are one word ("sare") and only make sense next to the earlier messages. So there's a second set of **100 hard messages**, 20 in each of 5 categories. Each comes with the 2–5 messages before it and the meaning in English. The file stays out of git (`data/cache/`); only the scores are here. Model: Gemini Flash-Lite, judge: Qwen, with the GPT-OSS fallback off.
+
+**First run, message alone (as the extension worked then): 75/100.** Of the 25 failures:
+- 10 were shortened or voice-typed words. A dropped letter changed the meaning, e.g. a "don't" (`-ku` = `-aku`) became a "do".
+- 7 were short replies translated literally ("Okay") when the reference says what it answers ("Okay, I'll give it back").
+- 4 were slang and pronouns; 3 were sarcasm.
+
+**What changed:**
+1. **Repair in the Telugu-script step.** The pivot must write real Telugu words, so it is told to first restore shortened words to their full form, keep verb endings exactly (`-ku` after a verb = don't, `-poya` = it happened to me), and not read a short word as a name. The prompt's examples are checked against both test sets.
+2. **Earlier messages as context.** The extension now sends the 5 messages before the one being translated (senders as letters, A, B, "Me", not names), and both steps see them.
+3. **A note next to short replies** (4 words or fewer, with context): say what the reply answers. A rule in the system prompt alone was ignored: short replies stayed "Okay".
+
+| Correct (judge ≥ 4) | Message alone, before | Repair only | Repair + context | **All three** |
+|---|---|---|---|---|
+| Short replies | 13/20 | 12/20 | 12/20 | **18/20** |
+| Typos and voice typing | 9/20 | 11/20 | 14/20 | **14/20** |
+| Sarcasm and jokes | 17/20 | 15/20 | 16/20 | **17/20** |
+| Dialect and slang | 16/20 | 16/20 | 14/19 | **14/20** |
+| Telugu + English script mixed | 20/20 | 19/20 | 19/20 | **19/20** |
+| **Total** | **75/100** | 73/100 | 75/99 | **82/100** |
+
+- **The repair rules alone did nothing** (73 vs 75, within noise). They work once the model sees the earlier messages, which tell it what a half-word most likely is: typos went from 9 to 14 of 20.
+- **Short replies gained the most** (13 → 18), but only once the note sat next to the message.
+- **Dialect and slang dropped by 2** (16 → 14). Slang that depends on the chat still gets a generic reading: `lite teesko, ostunna` ("forget the snacks, I'm coming") became "Don't worry, I'm coming". One or two messages either way is near run-to-run noise, but it's worth watching.
+- **The clean test set didn't move:** the full 140 sentences scored **97.1% (136/140)** again with these changes, the same as before.
+
+**Still wrong (18):** shortened words read the wrong way ("hpt" as *hospital*, not *hostel*; `nak petku` as "pack some for me" when it's "don't pack any for me", so the "don't" is still lost here), idioms read literally (`jam ledu` as "no jam" instead of "I'm free"; `lolli` as noise instead of trouble), and sarcasm or teasing taken at face value.
+
+**Caveats:** 100 messages is small, and 20 per category means one message is 5 points. They're harder than average chat by design, so 82% is not the app's everyday accuracy.
 
 ## How to reproduce
 
@@ -215,6 +249,7 @@ python -m eval.run_eval --judge --skip-detection --checkpoint eval/results/full.
 python -m eval.run_eval --model gemini-flash-lite-latest --judge --only-failing eval/results/<run>.json
 python -m eval.support_eval --retrieval-only        # compare the 4 search methods
 python -m eval.support_eval --model gemini-flash-lite-latest --checkpoint eval/results/support.jsonl
+python -m eval.real_eval data/cache/real_messages.txt --context --checkpoint eval/results/real.jsonl  # section 8
 ```
 
 A full 140-sentence run with a judge uses roughly 200k tokens, about one day of Groq's free tier. With `--checkpoint`, a run stopped by the limit continues where it left off when started again.

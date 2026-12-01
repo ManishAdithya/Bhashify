@@ -46,19 +46,60 @@ def needs_pivot(mode: str, text: str) -> bool:
             and script_of(text) != "telugu")
 
 
-async def to_telugu_script(text: str, similar: list[tuple[str, str]], model: str | None) -> str:
-    out = "".join([p async for p in stream_chat(build_messages("native", text, similar=similar), model)])
+# The pivot is where shortened chat words get repaired: once a word is written in Telugu
+# script it must be a real word, so the model has to decide what "ptesa" stands for.
+# Examples here must never come from a test set (checked by hand against both).
+PIVOT_REPAIR = """
+
+THIS STEP PREPARES THE MESSAGE FOR TRANSLATION, SO FIRST REPAIR IT:
+- Chat messages are typed fast: vowels and whole letters get dropped ("ekda" = "ekkada", \
+"vstna" = "vastunna", "tsko" = "teesko"). Restore every shortened word to its FULL form by its \
+SOUND, by the rest of the sentence and by the earlier messages, then write the full form.
+- Verb endings decide the meaning, so keep them exactly. After a verb, a short "-ku" or "-aku" \
+is "-aku" = DON'T ("cheppku" = "cheppaku", don't tell). A short "-pa", "-poya" or "-poyna" is \
+"-poyanu" = it happened to me ("nidrapoya" = I fell asleep, "mrchpoya" = I forgot). Don't turn \
+a negative into a positive or a past event into a request.
+- A word that looks like a name ("Rita", "Sam") is often a shortened Telugu or English word: \
+prefer the reading that fits the topic of the chat.
+- English words typed by sound stay English words, written as they are pronounced."""
+
+
+async def to_telugu_script(text: str, similar: list[tuple[str, str]], model: str | None,
+                           context: list[str] | None = None) -> str:
+    extra = PIVOT_REPAIR + (chat_context(context, for_pivot=True) if context else "")
+    msgs = build_messages("native", text, similar=similar, extra_system=extra)
+    out = "".join([p async for p in stream_chat(msgs, model)])
     return out.strip().split("\n")[0].strip()   # first line is the script, then "— English"
 
 
+def chat_context(lines: list[str], for_pivot: bool = False) -> str:
+    """Earlier messages of the same chat, so short replies ("sare", "adi na?"), pronouns and
+    jokes can be understood. They're context only: the model translates just the message."""
+    body = "\n".join(f"- {line}" for line in lines if line.strip())
+    if for_pivot:
+        return ("\n\nEARLIER MESSAGES IN THIS CHAT (oldest first). Use them only to work out what "
+                "shortened or misspelled words stand for; write ONLY the user's message:\n" + body)
+    return ("\n\nEARLIER MESSAGES IN THIS CHAT (oldest first), for context. Translate ONLY the "
+            "user's message, not these. Use them to:\n"
+            "- make a SHORT REPLY's meaning clear. A reader who doesn't speak Telugu can't read the "
+            "earlier messages, so \"sare\", \"ha\", \"ledu\", \"vaddu\" or \"adi\" alone are useless: say what "
+            "it answers. E.g. after \"A: nee umbrella teesukellana?\", the reply \"vaddu\" means "
+            "\"No, don't take my umbrella.\"\n"
+            "- work out who \"it\", \"he\", \"that\" or \"there\" is, and what a typo or a "
+            "half-word most likely is, given the topic.\n"
+            "- notice sarcasm and jokes, and keep the tone.\n"
+            "Keep the message's own person (I / you / we) and tense; don't add anything "
+            "that isn't implied by the conversation.\n" + body)
+
+
 async def prepare(mode: str, text: str, history: list[dict] | None = None,
-                  model: str | None = None) -> Prepared:
+                  model: str | None = None, context: list[str] | None = None) -> Prepared:
     examples = similar_examples(text, config.RETRIEVAL_K)
     similar = [(e.text, e.reference) for e in examples]
     script, error = None, None
     if needs_pivot(mode, text):
         try:
-            script = await to_telugu_script(text, similar, model)
+            script = await to_telugu_script(text, similar, model, context)
         except LLMError as exc:
             # The pivot only improves accuracy; if it fails, translate directly instead of failing.
             error = str(exc)
@@ -69,5 +110,21 @@ async def prepare(mode: str, text: str, history: list[dict] | None = None,
         query = f"{last_user} {text}" if last_user and len(text.split()) < 6 else text
         sources, method, english = await retrieve(query, model)
         extra = support_context(sources, english)
+    if context:
+        extra += chat_context(context)
     messages = build_messages(mode, text, history, similar, telugu_script=script, extra_system=extra)
+    if context and mode == "translate" and is_short_reply(text):
+        # Measured: a rule in the system prompt alone was ignored (short replies stayed at
+        # "Okay" / "Yeah, man"), partly because the retrieved examples right before the
+        # message are short pairs too. A note next to the message itself is hard to miss.
+        messages[-1] = {"role": "user", "content": text + SHORT_REPLY_NOTE}
     return Prepared(messages, examples, script, error, sources, method, english)
+
+
+SHORT_REPLY_NOTE = ("\n\n(This is a short reply to the earlier messages. Translate it so that "
+                    "someone who can't read those messages knows what it answers: not just \"No\", "
+                    "but e.g. \"No, don't bring the umbrella.\" Only the translation, no notes.)")
+
+
+def is_short_reply(text: str) -> bool:
+    return len(text.split()) <= 4

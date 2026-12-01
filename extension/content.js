@@ -118,6 +118,28 @@
   });
 
   // ------------------------------------------------------------ "Translate" buttons
+  // The few messages just above `el`, so the server can tell what a short reply
+  // ("sare", "vaddu") answers. Senders become letters (A, B, ...): the model only needs
+  // to know who is who, not their names.
+  function earlierMessages(el, n = 5) {
+    const all = [...document.querySelectorAll("#main [data-pre-plain-text]")];
+    const before = all.slice(0, all.indexOf(el)).slice(-n);
+    const letters = new Map();
+    const label = (sender) => {
+      if (!letters.has(sender)) letters.set(sender, String.fromCharCode(65 + letters.size));
+      return letters.get(sender);
+    };
+    const lines = [];
+    for (const m of before) {
+      const meta = P.parsePre(m.getAttribute("data-pre-plain-text"));
+      const text = messageText(m);
+      if (!meta || !text) continue;
+      const who = m.closest(".message-out") ? "Me" : label(meta.sender);
+      lines.push(`${who}: ${text.slice(0, 300)}`);
+    }
+    return lines;
+  }
+
   function addButton(el) {
     el.dataset.bhashify = "1";
     const btn = document.createElement("button");
@@ -136,7 +158,9 @@
       el.appendChild(box);
       btn.textContent = "Hide";
       try {
-        const r = await chrome.runtime.sendMessage({ type: "translate", text: messageText(el) });
+        const r = await chrome.runtime.sendMessage({
+          type: "translate", text: messageText(el), context: earlierMessages(el),
+        });
         box.classList.remove("loading");
         box.textContent = "";
         if (!r?.ok) throw new Error(r?.error || "Translation failed.");

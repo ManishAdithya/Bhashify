@@ -146,3 +146,47 @@ def test_cut_off_answers_are_marked(monkeypatch):
     async def collect():
         return "".join([p async for p in llm.stream_chat([{"role": "user", "content": "x"}], "m")])
     assert run(collect()).endswith(llm.TRUNCATED)
+
+
+def test_pivot_repairs_shortened_words_using_the_chat(monkeypatch):
+    calls = []
+    live(monkeypatch, calls)
+    context = ["A: cake bayata pettava?", "A: fridge lo pettu"]
+    prep = run(pipeline.prepare("translate", "ptesa", context=context))
+    pivot_system = calls[0][1]
+    assert "REPAIR" in pivot_system and "fridge lo pettu" in pivot_system   # repair rules + chat
+    assert "fridge lo pettu" in prep.messages[0]["content"]                   # translation sees it too
+
+
+def test_no_chat_context_means_no_context_section(monkeypatch):
+    calls = []
+    live(monkeypatch, calls)
+    prep = run(pipeline.prepare("translate", "ptesa"))
+    assert "EARLIER MESSAGES" not in calls[0][1]
+    assert "EARLIER MESSAGES" not in prep.messages[0]["content"]
+
+
+def test_api_trims_chat_context():
+    from app.main import TranslateRequest
+    req = TranslateRequest(text="sare", context=["", "  "] + [f"A: line {i}" for i in range(10)] + ["B: " + "x" * 500])
+    assert len(req.context) == 6 and req.context[0] == "A: line 5"
+    assert len(req.context[-1]) == 300
+
+
+def test_short_reply_with_context_gets_a_note_next_to_it(monkeypatch):
+    calls = []
+    live(monkeypatch, calls)
+    prep = run(pipeline.prepare("translate", "vaddu ra", context=["A: nee kosam kuda techana?"]))
+    last = prep.messages[-1]
+    assert last["role"] == "user" and last["content"].startswith("vaddu ra")
+    assert "short reply" in last["content"]
+
+
+def test_no_note_without_context_or_for_long_messages(monkeypatch):
+    calls = []
+    live(monkeypatch, calls)
+    alone = run(pipeline.prepare("translate", "vaddu ra"))
+    long = run(pipeline.prepare("translate", "repu class ki nenu raanu, notes pampu",
+                                context=["A: repu class undi"]))
+    assert alone.messages[-1]["content"] == "vaddu ra"
+    assert long.messages[-1]["content"] == "repu class ki nenu raanu, notes pampu"

@@ -65,6 +65,15 @@ class TranslateRequest(BaseModel):
     mode: str = Field("translate", description="One of /api/modes")
     model: str | None = Field(None, description="Override the default model")
     history: list[Turn] = Field(default_factory=list, description="Previous chat turns")
+    context: list[str] = Field(default_factory=list, description=(
+        "Earlier messages of the same group chat, oldest first (e.g. \"A: repu class unda?\"). "
+        "Used only to understand the message: short replies, pronouns, shortened words."))
+
+    @field_validator("context")
+    @classmethod
+    def trim_context(cls, v: list[str]) -> list[str]:
+        # The last few messages are enough, and this bounds the prompt size.
+        return [line.strip()[:300] for line in v if line and line.strip()][-6:]
 
     @field_validator("text")
     @classmethod
@@ -159,7 +168,7 @@ async def translate_stream(req: TranslateRequest):
         full = []
         try:
             # 2) Retrieval + (translate mode) the Telugu-script pivot. See app/pipeline.py.
-            prep = await prepare(req.mode, req.text, history, model)
+            prep = await prepare(req.mode, req.text, history, model, context=req.context)
             yield sse("meta", {"model": model, "mode": req.mode, "demo_mode": config.DEMO_MODE,
                                "examples": [{"text": e.text, "score": e.score} for e in prep.examples],
                                "telugu_script": prep.telugu_script, "pivot_error": prep.pivot_error,
