@@ -112,13 +112,17 @@ h1 {
 }
 .metric dt { font-size: 12px; color: var(--muted); line-height: 1.3; min-height: 2.6em; }
 .metric dd { margin: 6px 0 2px; font-family: var(--display); font-weight: 800; font-size: 34px; letter-spacing: -0.03em; line-height: 1; }
+.metric dd b { font: inherit; }
 .metric dd small { font-size: 18px; color: var(--accent); margin-left: 1px; }
 .metric span { font-size: 11px; color: var(--faint); font-family: var(--mono); }
 .watermark {
-  position: absolute; right: -1%; top: 4%; z-index: 0; pointer-events: none;
-  font-family: var(--telugu); font-weight: 700; font-size: clamp(120px, 20vw, 280px); line-height: 1;
-  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--accent) 22%, transparent);
-  opacity: 0.7; user-select: none;
+  position: absolute; right: -1%; top: 4%; z-index: 0; pointer-events: none; user-select: none;
+  width: clamp(380px, 52vw, 760px); translate: 0 var(--py, 0px);
+}
+.watermark svg { display: block; width: 100%; height: auto; overflow: visible; }
+.watermark text {
+  font-family: var(--telugu); font-weight: 700; font-size: 280px;
+  fill: transparent; stroke: color-mix(in srgb, var(--accent) 34%, transparent); stroke-width: 1.3; opacity: 0.75;
 }
 .hero-text { position: relative; z-index: 1; }
 
@@ -253,7 +257,7 @@ h3 { margin: 0 0 6px; font-family: var(--display); font-weight: 700; font-size: 
   .metric span { display: none; }
   .navlink { display: none; }
   .features, .steps { grid-template-columns: minmax(0, 1fr); }
-  .watermark { top: 2%; font-size: 110px; }
+  .watermark { top: 2%; width: 300px; }
   .btn { width: 100%; justify-content: center; }
   .btn.small { width: auto; }
 }
@@ -301,6 +305,108 @@ html { scroll-behavior: smooth; }
   .navlink { display: none; }
 }
 
-/* accuracy chart */
-.accuracy-chart { margin: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border-strong); background: #0a0b0e; }
-.accuracy-chart img { display: block; width: 100%; height: auto; }
+/* ------------------------------------------------------------------ accuracy chart */
+.acc { background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: clamp(16px, 3vw, 28px); box-shadow: var(--shadow); }
+.acc-title { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+.acc-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.acc-panel { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px 18px 12px; }
+.acc-sub { margin: 0; color: var(--faint); font-size: 13px; }
+.acc-bars {
+  --u: 2.1px; --label: 62px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 2vw, 22px);
+  height: calc(100 * var(--u) + 48px + var(--label)); margin-top: 8px;
+  background: linear-gradient(var(--border-strong), var(--border-strong)) no-repeat 0 calc(100% - var(--label)) / 100% 2px;
+}
+.acc-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
+.acc-val { font-family: var(--display); font-weight: 800; font-size: clamp(22px, 3vw, 32px); letter-spacing: -0.03em; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.acc-fill { display: block; width: min(100%, 112px); height: calc(var(--v) * var(--u)); border-radius: 10px 10px 3px 3px; background: #2b303b; transform-origin: bottom; }
+.acc-label { display: block; height: var(--label); width: 100%; padding-top: 10px; text-align: center; font-size: 13px; line-height: 1.3; color: var(--muted); }
+.acc-label small { display: block; font-size: 11.5px; color: var(--faint); font-family: var(--mono); margin-top: 2px; }
+.acc-col.now .acc-val { color: var(--accent); }
+.acc-col.now .acc-fill { background: linear-gradient(180deg, var(--accent-2), var(--accent)); box-shadow: 0 18px 40px -16px var(--accent); }
+.acc-col.now .acc-label { color: var(--text); font-weight: 600; }
+.acc-col.now .acc-label small { color: var(--accent); }
+.acc-col.goal .acc-val { color: var(--muted); }
+.acc-col.goal .acc-fill {
+  border: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  background: repeating-linear-gradient(-45deg, transparent 0 8px, color-mix(in srgb, var(--accent) 12%, transparent) 8px 16px) 0 0 / 22.63px 22.63px;
+}
+.acc-note { margin: 14px 0 0; color: var(--faint); font-size: 12.5px; }
+@media (max-width: 720px) {
+  .acc-panels { grid-template-columns: minmax(0, 1fr); }
+  .acc-bars { --u: 1.5px; }
+}
+
+/* ------------------------------------------------------------------ motion
+   Only with the .anim class, which the page sets unless the visitor prefers reduced motion,
+   so without it (or without JavaScript) everything is simply shown. */
+@keyframes rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+@keyframes wm-draw { 75% { fill: transparent; } to { stroke-dashoffset: 0; fill: color-mix(in srgb, var(--accent) 5%, transparent); } }
+@keyframes wm-float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-14px) rotate(-1.2deg); } }
+@keyframes wm-breathe { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+@keyframes hl-shift { to { background-position: 100% 0; } }
+@keyframes pulse { from { box-shadow: 0 0 0 0 rgba(61, 220, 151, 0.5); } to { box-shadow: 0 0 0 9px rgba(61, 220, 151, 0); } }
+@keyframes stripes { to { background-position: 22.63px 0; } }
+@keyframes glow { 0%, 100% { box-shadow: 0 18px 40px -16px var(--accent); } 50% { box-shadow: 0 18px 52px -10px var(--accent); } }
+@keyframes nudge { 50% { transform: translateY(3px); } }
+
+/* hero: text and numbers rise in, the Telugu outline draws itself and then floats */
+.anim .hero-text > *, .anim .metric { animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim .hero-text > :nth-child(2) { animation-delay: 0.1s; }
+.anim .hero-text > :nth-child(3) { animation-delay: 0.2s; }
+.anim .hero-text > :nth-child(4) { animation-delay: 0.3s; }
+.anim .metric:nth-child(1) { animation-delay: 0.4s; }
+.anim .metric:nth-child(2) { animation-delay: 0.5s; }
+.anim .metric:nth-child(3) { animation-delay: 0.6s; }
+.anim .watermark svg { animation: wm-float 10s ease-in-out 3.4s infinite; }
+.anim .watermark text {
+  stroke-dasharray: 1500; stroke-dashoffset: 1500;
+  animation: wm-draw 3.4s cubic-bezier(0.45, 0, 0.2, 1) 0.2s forwards, wm-breathe 6s ease-in-out 3.6s infinite;
+}
+.anim .hl {
+  background-image: linear-gradient(100deg, var(--accent), var(--accent-2), var(--accent));
+  background-size: 200% 100%; animation: hl-shift 5s ease-in-out infinite alternate;
+}
+.anim .status.live .dot { animation: pulse 2.2s ease-out infinite; }
+
+/* sections fade up as they scroll into view; lists inside them follow one by one */
+.anim .section > * { opacity: 0; translate: 0 24px; transition: opacity 0.7s ease, translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.anim .section > .in { opacity: 1; translate: 0 0; }
+.stagger { --step: 90ms; --base: 150ms; }
+.wa-msgs { --step: 260ms; }
+.sum-items { --step: 220ms; --base: 1100ms; }
+.anim .stagger > * {
+  opacity: 0; translate: 0 14px;
+  transition: opacity 0.55s ease calc(var(--i, 0) * var(--step) + var(--base)),
+              translate 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i, 0) * var(--step) + var(--base)),
+              border-color 0.15s, transform 0.15s;
+}
+.anim .in .stagger > *, .anim .stagger.in > * { opacity: 1; translate: 0 0; }
+
+/* the chart: bars grow, numbers count up (app.js), the "now" bars glow, the goal stripes move */
+.anim .acc-fill { transform: scaleY(0); transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 140ms + 200ms); }
+.anim .acc-val { opacity: 0; translate: 0 8px; transition: opacity 0.5s ease calc(var(--i) * 140ms + 350ms), translate 0.5s ease calc(var(--i) * 140ms + 350ms); }
+.anim .acc-label { opacity: 0; transition: opacity 0.6s ease calc(var(--i) * 140ms + 300ms); }
+.anim .acc.in .acc-fill { transform: scaleY(1); }
+.anim .acc.in .acc-val, .anim .acc.in .acc-label { opacity: 1; translate: 0 0; }
+.anim .acc.in .acc-col.now .acc-fill { animation: glow 3s ease-in-out 1.8s infinite; }
+.anim .acc.in .acc-col.goal .acc-fill { animation: stripes 1.4s linear infinite; }
+
+/* small touches on hover */
+.btn:hover { transform: translateY(-1px); }
+.btn.primary { position: relative; overflow: hidden; }
+.btn.primary::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; translate: -120% 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.4) 50%, transparent 70%);
+  transition: translate 0.8s ease;
+}
+.btn.primary:hover::after { translate: 120% 0; }
+.anim .btn.primary:hover svg { animation: nudge 0.6s ease; }
+.btn.ghost:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border-strong)); }
+.f-ico { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.feature:hover .f-ico { transform: rotate(-6deg) scale(1.08); }
+.steps li, .personas li { transition: border-color 0.15s, transform 0.15s; }
+.steps li:hover, .personas li:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); transform: translateY(-2px); }
+.video-frame { transition: box-shadow 0.4s ease; }
+.video-frame:hover { box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.75), 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent); }
+.btn:hover:active { transform: translateY(1px); }

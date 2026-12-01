@@ -72,3 +72,68 @@ installBtn.addEventListener("click", async () => {
   }
 });
 iosTip.querySelector(".ios-close").addEventListener("click", () => { iosTip.hidden = true; });
+
+// ------------------------------------------------------------ motion
+// Only when the page set .anim (no "reduce motion" preference). Sections fade in as they
+// scroll into view, the chart's bars grow and its numbers count up, and the Telugu outline
+// behind the title drifts a little slower than the page.
+const root = document.documentElement;
+if (root.classList.contains("anim") && !("IntersectionObserver" in window)) root.classList.remove("anim");
+
+function countUp(el, to, { decimals = 0, prefix = "", suffix = "", delay = 0, duration = 1000 } = {}) {
+  const start = performance.now() + delay;
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  const frame = (now) => {
+    const t = Math.min(1, Math.max(0, (now - start) / duration));
+    el.textContent = prefix + (to * ease(t)).toFixed(decimals) + suffix;
+    if (t < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+if (root.classList.contains("anim")) {
+  document.querySelectorAll(".stagger").forEach((list) => {
+    [...list.children].forEach((child, i) => child.style.setProperty("--i", i));
+  });
+
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const el = entry.target;
+      el.classList.add("in");
+      io.unobserve(el);
+      if (el.matches(".acc")) {
+        el.querySelectorAll(".acc-val").forEach((val) => {
+          const i = Number(val.parentElement.style.getPropertyValue("--i")) || 0;
+          countUp(val, Number(val.dataset.to), {
+            prefix: val.closest(".goal") ? "~" : "", suffix: "%", delay: i * 140 + 350, duration: 1100,
+          });
+        });
+      }
+    }
+  }, { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll(".section > *").forEach((el) => io.observe(el));
+
+  // The hero's "97.1%": count up from 0 while the hero rises in.
+  const first = document.querySelector(".metric dd")?.firstChild;
+  if (first && first.nodeType === Node.TEXT_NODE) {
+    const target = parseFloat(first.textContent);
+    const decimals = (first.textContent.split(".")[1] || "").trim().length;
+    if (!Number.isNaN(target)) {
+      const span = document.createElement("b");   // not <span>: ".metric span" is the small caption style
+      first.replaceWith(span);
+      countUp(span, target, { decimals, delay: 500, duration: 1400 });
+    }
+  }
+
+  const mark = document.querySelector(".watermark");
+  let queued = false;
+  window.addEventListener("scroll", () => {
+    if (queued || !mark) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      mark.style.setProperty("--py", `${Math.min(window.scrollY, 900) * 0.3}px`);
+      queued = false;
+    });
+  }, { passive: true });
+}

@@ -9,7 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Telugu:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=10" />
+  <link rel="stylesheet" href="/static/style.css?v=12" />
+  <!-- Animations only when the visitor hasn't asked for reduced motion; set before the first paint. -->
+  <script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("anim");</script>
   <!-- installable web app -->
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#0a0b0e" />
@@ -65,7 +67,9 @@
       <div class="metric"><dt>Messages stored on our server</dt><dd>0</dd><span>read, summarized, forgotten</span></div>
       <div class="metric"><dt>Ways to translate a message</dt><dd>3</dd><span>hover · right-click · paste</span></div>
     </dl>
-    <div class="watermark" aria-hidden="true">తెలుగు</div>
+    <div class="watermark" aria-hidden="true">
+      <svg viewBox="0 0 760 320"><text x="380" y="250" text-anchor="middle">తెలుగు</text></svg>
+    </div>
   </section>
 
   <main class="page">
@@ -93,7 +97,7 @@
           dialect and spelling. If you moved from another state, you scroll past half the messages,
           and the one you skipped was the one that said the exam moved.
         </p>
-        <ul class="personas">
+        <ul class="personas stagger">
           <li><span class="p-ico" aria-hidden="true">🎓</span><div><b>Students from other states</b><span>in Telugu-speaking colleges and hostels</span></div></li>
           <li><span class="p-ico" aria-hidden="true">💼</span><div><b>New joiners</b><span>in Hyderabad or Vijayawada teams with Telugu chats</span></div></li>
           <li><span class="p-ico" aria-hidden="true">🏠</span><div><b>Anyone in a Telugu group</b><span>a society, a club, a friend's family group</span></div></li>
@@ -107,7 +111,7 @@
         <p class="eyebrow">What it does</p>
         <h2>Four things, inside WhatsApp Web.</h2>
       </div>
-      <div class="features">
+      <div class="features stagger">
         <article class="feature">
           <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
           <h3>Summary of any period</h3>
@@ -141,7 +145,7 @@
       <div class="demo">
         <div class="panel wa" aria-label="Example chat">
           <div class="wa-head"><span class="wa-av" aria-hidden="true">B</span><div><b>CSE-B · 3rd year</b><span>Fri 27 Nov</span></div></div>
-          <div class="wa-msgs">
+          <div class="wa-msgs stagger">
             <div class="bub"><b>Rahul</b>guys repu DBMS lab cancel anta, sir mail chesaru<time>09:12</time></div>
             <div class="bub"><b>Sneha</b>nijama? record submission kuda postpone aa?<time>09:13</time></div>
             <div class="bub"><b>Rahul</b>ledu, record friday ki submit cheyali<time>09:15</time></div>
@@ -154,7 +158,7 @@
           <p class="sum-label">Overview</p>
           <p>Tomorrow's DBMS lab is cancelled, but the record is still due on Friday. The class representative reminded everyone about the fee deadline.</p>
           <p class="sum-label">Important</p>
-          <ul class="sum-items">
+          <ul class="sum-items stagger">
             <li><span class="kind red">event</span> DBMS lab on Sat 28 Nov is cancelled (the professor emailed). <i>Rahul · 09:12</i></li>
             <li><span class="kind red">deadline</span> DBMS record must still be submitted on Friday. <i>Rahul · 09:15</i></li>
             <li><span class="kind red">deadline</span> Fees due by the 30th; paying late costs a ₹500 fine. <i>Priya (CR) · 10:02</i></li>
@@ -173,10 +177,28 @@
         <h2>Measured, not guessed.</h2>
         <p class="sub">Every change is tested on the same messages, and a separate AI model checks each translation against the right answer.</p>
       </div>
-      <figure class="accuracy-chart">
-        <img src="/static/accuracy.png" width="1200" height="720" loading="lazy"
-             alt="How Bhashify got more accurate. Everyday messages: 74% at the start, 77% with a Telugu-script step, 97% after switching to Gemini. Hard messages with typos, one-word replies, slang and sarcasm: 75% read alone, 82% with the earlier chat messages, next goal about 90%." />
-      </figure>
+      <div class="acc" id="acc-chart" role="img" aria-label="How Bhashify got more accurate. Everyday messages: 74% at the start, 77% with a Telugu-script step, 97% after switching to Gemini. Hard messages with typos, one-word replies, slang and sarcasm: 75% read alone, 82% with the earlier chat messages, next goal about 90%.">
+        <p class="acc-title">Out of every 100 messages, how many were translated with the right meaning</p>
+        <div class="acc-panels">
+          <div class="acc-panel">
+            <h3>Everyday messages</h3><p class="acc-sub">140 normal Telglish sentences</p>
+            <div class="acc-bars">
+              <div class="acc-col " style="--v:74;--i:0"><b class="acc-val" data-to="74">74%</b><i class="acc-fill"></i><span class="acc-label">Start<small>older model</small></span></div>
+              <div class="acc-col " style="--v:77;--i:1"><b class="acc-val" data-to="77">77%</b><i class="acc-fill"></i><span class="acc-label">+ Telugu-script step<small>&nbsp;</small></span></div>
+              <div class="acc-col now" style="--v:97;--i:2"><b class="acc-val" data-to="97">97%</b><i class="acc-fill"></i><span class="acc-label">Switched to Gemini<small>now</small></span></div>
+            </div>
+          </div>
+          <div class="acc-panel">
+            <h3>Hard messages</h3><p class="acc-sub">100 with typos, one-word replies, slang, sarcasm</p>
+            <div class="acc-bars">
+              <div class="acc-col " style="--v:75;--i:3"><b class="acc-val" data-to="75">75%</b><i class="acc-fill"></i><span class="acc-label">Message read alone<small>&nbsp;</small></span></div>
+              <div class="acc-col now" style="--v:82;--i:4"><b class="acc-val" data-to="82">82%</b><i class="acc-fill"></i><span class="acc-label">+ Earlier chat messages<small>now</small></span></div>
+              <div class="acc-col goal" style="--v:90;--i:5"><b class="acc-val" data-to="90">~90%</b><i class="acc-fill"></i><span class="acc-label">Next goal<small>slang dictionary</small></span></div>
+            </div>
+          </div>
+        </div>
+        <p class="acc-note">Each translation is graded by a separate AI model against answers written in advance. Dashed bar = goal, not yet measured.</p>
+      </div>
     </section>
 
     <!-- ------------------------------------------------------------ install -->
@@ -186,7 +208,7 @@
         <h2>Set up in about two minutes.</h2>
         <p class="sub">Works in Chrome, Edge and Brave on a computer (version 116 or newer). It isn't on the Chrome Web Store yet, so you load it yourself:</p>
       </div>
-      <ol class="steps">
+      <ol class="steps stagger">
         <li>
           <h3>Download and unzip</h3>
           <p>Download <b>bhashify-extension.zip</b>, right-click it and choose <b>Extract All</b>. You get a folder called <span class="mono">bhashify-extension</span> with <span class="mono">manifest.json</span> inside.</p>
@@ -250,6 +272,6 @@
     <span>Not affiliated with WhatsApp or Meta.</span>
   </footer>
 
-  <script src="/static/app.js?v=7"></script>
+  <script src="/static/app.js?v=9"></script>
 </body>
 </html>
