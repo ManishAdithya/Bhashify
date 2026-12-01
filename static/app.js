@@ -33,31 +33,34 @@ if (introOn) {
     s.style.setProperty("--y", Math.round(innerHeight * (0.74 + Math.random() * 0.3)) + "px");
     rainBox.append(s);
   }
+  // The one అ: it falls with the rest, is caught mid-air (a small bounce, a glow, a ring),
+  // hangs there while the others land and fade, then rises and grows into the big అ.
+  // Its path is computed from the window size, never measured from a falling letter.
   const caught = document.createElement("span");
-  caught.className = "catch"; caught.textContent = "అ";
-  caught.style.left = (44 + Math.random() * 10) + "%";
-  caught.style.setProperty("--d", "0.7s");
-  caught.style.setProperty("--y", Math.round(innerHeight * 0.82) + "px");
-  rainBox.append(caught);
-  // 3.0s: lift the caught అ out of the pile and fly it into the big అ's place.
+  caught.className = "caught"; caught.textContent = "అ";
+  caught.style.left = "48vw";
+  intro.append(caught);
+  const catchY = Math.round(innerHeight * 0.38);
+  caught.animate([
+    { transform: "translateY(-60px)", easing: "cubic-bezier(.5,0,.75,0)" },
+    { transform: `translateY(${catchY + 14}px)`, offset: .78, easing: "cubic-bezier(.2,.8,.3,1)" },
+    { transform: `translateY(${catchY}px)` },
+  ], { delay: 550, duration: 1000, fill: "both" });
+  timers.push(setTimeout(() => caught.classList.add("lit"), 1330));
   timers.push(setTimeout(() => {
     const te = intro.querySelector(".imark .te");
     const from = caught.getBoundingClientRect(), to = te.getBoundingClientRect();
-    const fly = caught.cloneNode(true);
-    fly.className = "flyer";
-    Object.assign(fly.style, { left: from.left + "px", top: from.top + "px", fontSize: getComputedStyle(caught).fontSize,
-                               fontFamily: getComputedStyle(caught).fontFamily, fontWeight: 800, lineHeight: getComputedStyle(caught).lineHeight });
-    intro.append(fly);
-    caught.remove();
-    const s = parseFloat(getComputedStyle(te).fontSize) / parseFloat(getComputedStyle(fly).fontSize);
+    const s = parseFloat(getComputedStyle(te).fontSize) / parseFloat(getComputedStyle(caught).fontSize);
     const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
-    fly.animate([{ transform: "none" }, { transform: `translate(${dx}px, ${dy - 20}px) scale(${s * 1.08})`, offset: .8 },
-                           { transform: `translate(${dx}px, ${dy}px) scale(${s})` }],
-                          { duration: 750, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" });
+    caught.animate([
+      { transform: `translateY(${catchY}px)` },
+      { transform: `translate(${dx}px, ${catchY + dy - 20}px) scale(${s * 1.08})`, offset: .8 },
+      { transform: `translate(${dx}px, ${catchY + dy}px) scale(${s})` },
+    ], { duration: 750, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" });
     // Hand over to the big అ when the flight ends; it keeps the glow for a moment, then lets it go.
     timers.push(setTimeout(() => {
-      Object.assign(te.style, { opacity: 1, textShadow: getComputedStyle(fly).textShadow, transition: "text-shadow .8s ease" });
-      fly.remove();
+      Object.assign(te.style, { opacity: 1, textShadow: getComputedStyle(caught).textShadow, transition: "text-shadow .8s ease" });
+      caught.remove();
       requestAnimationFrame(() => requestAnimationFrame(() => (te.style.textShadow = "none")));
     }, 760));
   }, 3000));
