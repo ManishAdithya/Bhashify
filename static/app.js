@@ -37,29 +37,33 @@ if (introOn) {
   // hangs there while the others land and fade, then rises and grows into the big అ.
   // Its path is computed from the window size, never measured from a falling letter.
   const caught = document.createElement("span");
-  caught.className = "caught"; caught.textContent = "అ";
+  caught.className = "caught"; caught.innerHTML = '<span class="c-in">అ</span>';
+  const cIn = caught.firstChild;
   caught.style.left = "48vw";
   intro.append(caught);
-  const catchY = Math.round(innerHeight * 0.38);
+  // Heights in vh, applied by the browser every frame: no pixel size read once at start-up.
   caught.animate([
     { transform: "translateY(-60px)", easing: "cubic-bezier(.5,0,.75,0)" },
-    { transform: `translateY(${catchY + 14}px)`, offset: .78, easing: "cubic-bezier(.2,.8,.3,1)" },
-    { transform: `translateY(${catchY}px)` },
+    { transform: "translateY(calc(38vh + 14px))", offset: .78, easing: "cubic-bezier(.2,.8,.3,1)" },
+    { transform: "translateY(38vh)" },
   ], { delay: 550, duration: 1000, fill: "both" });
-  timers.push(setTimeout(() => caught.classList.add("lit"), 1330));
+  timers.push(setTimeout(() => { caught.classList.add("lit"); intro.classList.add("spot"); }, 1330));
   timers.push(setTimeout(() => {
     const te = intro.querySelector(".imark .te");
     const from = caught.getBoundingClientRect(), to = te.getBoundingClientRect();
-    const s = parseFloat(getComputedStyle(te).fontSize) / parseFloat(getComputedStyle(caught).fontSize);
+    const s = parseFloat(getComputedStyle(te).fontSize) / parseFloat(getComputedStyle(cIn).fontSize);
     const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const timing = { duration: 750, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" };
     caught.animate([
-      { transform: `translateY(${catchY}px)` },
-      { transform: `translate(${dx}px, ${catchY + dy - 20}px) scale(${s * 1.08})`, offset: .8 },
-      { transform: `translate(${dx}px, ${catchY + dy}px) scale(${s})` },
-    ], { duration: 750, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" });
+      { transform: "translateY(38vh)" },
+      { transform: `translate(${dx}px, calc(38vh + ${dy - 20}px))`, offset: .8 },
+      { transform: `translate(${dx}px, calc(38vh + ${dy}px))` },
+    ], timing);
+    cIn.style.transition = "text-shadow .3s ease";   // from here the flight animation does the growing
+    cIn.animate([{ scale: "2.2" }, { scale: String(s * 1.08), offset: .8 }, { scale: String(s) }], timing);
     // Hand over to the big అ when the flight ends; it keeps the glow for a moment, then lets it go.
     timers.push(setTimeout(() => {
-      Object.assign(te.style, { opacity: 1, textShadow: getComputedStyle(caught).textShadow, transition: "text-shadow .8s ease" });
+      Object.assign(te.style, { opacity: 1, textShadow: getComputedStyle(cIn).textShadow, transition: "text-shadow .8s ease" });
       caught.remove();
       requestAnimationFrame(() => requestAnimationFrame(() => (te.style.textShadow = "none")));
     }, 760));
