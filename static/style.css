@@ -29,32 +29,6 @@
   --telugu: "Noto Sans Telugu", "Nirmala UI", "Gautami", sans-serif;
   color-scheme: dark;
 }
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f6f4ef;
-    --bg-glow: rgba(255, 122, 47, 0.14);
-    --surface: #ffffff;
-    --surface-2: #faf8f4;
-    --surface-3: #f1eee7;
-    --border: #e6e1d6;
-    --border-strong: #d6cfc1;
-    --text: #121318;
-    --muted: #5f6470;
-    --faint: #9a9eaa;
-    --accent: #e8590c;
-    --accent-2: #f59f00;
-    --accent-ink: #ffffff;
-    --accent-soft: rgba(232, 89, 12, 0.10);
-    --ok: #12a26a;
-    --ok-soft: rgba(18, 162, 106, 0.10);
-    --error: #d62f2f;
-    --user: #121318;
-    --user-ink: #ffffff;
-    --shadow: 0 1px 2px rgba(18, 19, 24, 0.04), 0 18px 40px -28px rgba(18, 19, 24, 0.35);
-    color-scheme: light;
-  }
-}
-
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
