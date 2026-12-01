@@ -1,6 +1,197 @@
-// Bhashify website: shows whether the server is up and makes the "Copy" button work.
-// Everything else on the page is static; the work happens in the Chrome extension.
+// Bhashify website: the hero, the live demos, reveals; plus server status and the installable app.
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Telugu letter field behind the hero, lit where the cursor is.
+const letters = "అఆఇఈఉఊఋఎఏఐఒఓఔకఖగఘచఛజఝటఠడఢణతథదధనపఫబభమయరలవశషసహళ";
+const fill = Array.from({ length: 1400 }, () => letters[Math.floor(Math.random() * letters.length)]).join("");
+document.querySelectorAll(".field").forEach((f) => (f.textContent = fill));
+const hero = document.getElementById("hero");
+let tx = 70, ty = 40, cx = 70, cy = 40;
+hero.addEventListener("pointermove", (e) => {
+  const r = hero.getBoundingClientRect();
+  tx = ((e.clientX - r.left) / r.width) * 100; ty = ((e.clientY - r.top) / r.height) * 100;
+});
+(function glide(t) {
+  if (!hero.matches(":hover")) { tx = 60 + Math.sin(t / 2600) * 25; ty = 45 + Math.cos(t / 3100) * 25; }
+  cx += (tx - cx) * 0.08; cy += (ty - cy) * 0.08;
+  hero.style.setProperty("--mx", cx + "%"); hero.style.setProperty("--my", cy + "%");
+  document.querySelectorAll(".field").forEach((f) => { f.style.setProperty("--mx", cx + "%"); f.style.setProperty("--my", cy + "%"); });
+  if (!reduce) requestAnimationFrame(glide);
+})(0);
+
+// The decoder: type the Telglish, then scramble into Telugu script, then into English.
+const samples = [
+  ["repu lab cancel anta, sir mail chesaru", "రేపు ల్యాబ్ క్యాన్సిల్ అంట, సర్ మెయిల్ చేశారు", "Tomorrow's lab is cancelled; sir sent an email."],
+  ["fee last date 30th, late aithe 500 fine", "ఫీ లాస్ట్ డేట్ 30th, లేట్ అయితే 500 ఫైన్", "The fee deadline is the 30th; ₹500 fine if late."],
+  ["ippudu push cheyaku, nenu db changes chestunna", "ఇప్పుడు పుష్ చేయకు, నేను డీబీ చేంజెస్ చేస్తున్నా", "Don't push now, I'm making database changes."],
+  ["madhyanam aina ra, attendance pothadi", "మధ్యాహ్నం అయినా రా, అటెండెన్స్ పోతది", "Come at least by the afternoon, or you'll lose attendance."],
+];
+const outs = ["d-tg", "d-te", "d-en"].map((id) => document.getElementById(id));
+outs.forEach((out, k) => {
+  for (const sample of samples) {
+    const ghost = document.createElement("span");
+    ghost.className = "ghost"; ghost.setAttribute("aria-hidden", "true"); ghost.textContent = sample[k];
+    out.append(ghost);
+  }
+  const live = document.createElement("span"); live.className = "live"; out.append(live);
+});
+const els = outs.map((out) => out.querySelector(".live"));
+const glyphs = { te: "అకగచటతపమరలసహ", en: "abcdefghkmnoprstuy" };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function typeIn(el, text, speed = 34) {
+  for (let i = 0; i <= text.length; i++) { el.innerHTML = text.slice(0, i) + '<span class="caret"></span>'; await wait(speed); }
+  el.textContent = text;
+}
+async function decode(el, text, ms = 900, set = glyphs.en) {
+  const chars = [...text], start = performance.now();
+  return new Promise((res) => {
+    (function step(now) {
+      const p = Math.min(1, (now - start) / ms), shown = Math.floor(p * chars.length);
+      // Revealed text, then a short scrambled run at the front edge. Never longer than the
+      // final line, so it can't wrap onto an extra line and push anything around.
+      const run = chars.slice(shown, shown + 6).map((c) => (c === " " ? c : set[Math.floor(Math.random() * set.length)]));
+      el.textContent = chars.slice(0, shown).join("") + run.join("");
+      // A few wide random letters can still tip a nearly full line over: then show the real ones.
+      if (el.scrollHeight > el.parentElement.clientHeight + 1) el.textContent = chars.slice(0, shown + 6).join("");
+      p < 1 ? requestAnimationFrame(step) : res();
+    })(start);
+  });
+}
+async function loop() {
+  await wait(reduce ? 0 : 2000);
+  for (let n = 0; ; n = (n + 1) % samples.length) {
+    const [tg, te, en] = samples[n];
+    if (reduce) { els[0].textContent = tg; els[1].textContent = te; els[2].textContent = en; return; }
+    els.forEach((e) => (e.textContent = ""));
+    await typeIn(els[0], tg); await wait(250);
+    await decode(els[1], te, 900, glyphs.te); await wait(250);
+    await decode(els[2], en, 1100);
+    await wait(3200);
+  }
+}
+loop();
+
+// Tickers: real Telglish lines and their meaning, two rows going opposite ways.
+const pairs = [
+  ["sare le", "Okay, never mind"], ["repu class unda?", "Is there class tomorrow?"], ["lite teesko", "Relax, forget it"],
+  ["nak petku", "Don't pack any for me"], ["em ledu le", "It's nothing"], ["pakka vasta", "I'll definitely come"],
+  ["notes pampu ra", "Send the notes, man"], ["scene ledu", "No chance"], ["super ra nuvvu", "Great job (sarcastic)"],
+];
+const row = (list) => list.map(([a, b]) => `<span><b>${a}</b>→<i>${b}</i></span>`).join("");
+document.getElementById("tk1").innerHTML = row(pairs).repeat(2);
+const te = ["సరే లే", "రేపు క్లాస్ ఉందా?", "లైట్ తీస్కో", "పక్కా వస్తా", "నోట్స్ పంపు రా", "ఏం లేదు లే"];
+document.getElementById("tk2").innerHTML = (te.map((t) => `<span><span class="te">${t}</span></span>`).join("")).repeat(4);
+
+// Section headings: each word fades in from a blur, one after another.
+document.querySelectorAll(".sec-head h2").forEach((h) => {
+  let i = 0;
+  const parts = [];
+  h.childNodes.forEach((node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      node.textContent.split(/(\s+)/).forEach((t) => {
+        if (!t) return;
+        parts.push(/^\s+$/.test(t) ? document.createTextNode(t) : Object.assign(document.createElement("span"), { className: "w", textContent: t }));
+      });
+    } else {
+      const w = document.createElement("span"); w.className = "w"; w.append(node.cloneNode(true)); parts.push(w);
+    }
+  });
+  h.replaceChildren(...parts);
+  h.querySelectorAll(".w").forEach((w) => w.style.setProperty("--i", i++));
+});
+
+// Tiles: the border light and a slight tilt follow the cursor.
+document.querySelectorAll(".tile").forEach((t) => {
+  t.addEventListener("pointermove", (e) => {
+    const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    t.style.setProperty("--x", x * 100 + "%"); t.style.setProperty("--y", y * 100 + "%");
+    if (!reduce) { t.style.setProperty("--rx", (0.5 - y) * 5 + "deg"); t.style.setProperty("--ry", (x - 0.5) * 6 + "deg"); }
+  });
+  t.addEventListener("pointerleave", () => { t.style.setProperty("--rx", "0deg"); t.style.setProperty("--ry", "0deg"); });
+});
+
+// Summary tile: the period chips switch the summary (and cycle on their own).
+const chips = [...document.querySelectorAll(".chips button")], sums = [...document.querySelectorAll(".sum-out span")];
+let chipAt = 0, chipTouched = false;
+const showChip = (k) => { chipAt = k; chips.forEach((c, i) => c.classList.toggle("on", i === k)); sums.forEach((s, i) => s.classList.toggle("on", i === k)); };
+chips.forEach((c, i) => c.addEventListener("click", () => { chipTouched = true; showChip(i); }));
+if (!reduce) setInterval(() => { if (!chipTouched) showChip((chipAt + 1) % chips.length); }, 2800);
+
+// Translate tile: the message flips between Telglish and English.
+const flipper = document.getElementById("flipper");
+if (!reduce) setInterval(() => flipper.classList.toggle("en"), 3200);
+flipper.addEventListener("click", () => flipper.classList.toggle("en"));
+
+// 02: one switch flips every message, one after another; the summary builds itself.
+const chatwin = document.getElementById("chatwin"), sw = document.getElementById("switch");
+const bubs = [...chatwin.querySelectorAll(".bub")];
+let english = false;
+function setEnglish(on) {
+  if (on === english) return;
+  english = on;
+  sw.classList.toggle("en", on);
+  sw.querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.en === "1") === on));
+  bubs.forEach((b, i) => {
+    const t = b.querySelector(".t");
+    const swap = () => { t.textContent = on ? t.dataset.en : t.dataset.tg; chatwin.classList.toggle("en-mode", on); };
+    if (reduce) { swap(); return; }
+    setTimeout(() => { b.classList.add("flip"); setTimeout(() => { swap(); b.classList.remove("flip"); }, 250); }, i * 140);
+  });
+}
+sw.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => setEnglish(b.dataset.en === "1")));
+const overview = "Tomorrow's DBMS lab is cancelled, but the record is still due Friday. Fees are due by the 30th.";
+async function buildSummary() {
+  const o = document.getElementById("overview");
+  if (reduce) { o.textContent = overview; document.getElementById("sumcol").classList.add("built"); return; }
+  await wait(600);
+  for (let i = 0; i <= overview.length; i += 2) { o.textContent = overview.slice(0, i); await wait(14); }
+  o.textContent = overview;
+  document.getElementById("sumcol").classList.add("built");
+}
+
+// Section numbers roll through random digits before settling ("01", "02" ...).
+function scrambleNum(b) {
+  const final = b.dataset.n, t0 = performance.now();
+  (function f(now) {
+    const p = (now - t0) / 700;
+    b.textContent = p >= 1 ? final : [...final].map((c, i) => (p > 0.5 + i * 0.25 ? c : Math.floor(Math.random() * 10))).join("");
+    if (p < 1) requestAnimationFrame(f);
+  })(t0);
+}
+
+// Count-ups, reveals, and what starts when a section comes into view.
+const countUp = (el) => {
+  const to = +el.dataset.to, t0 = performance.now();
+  (function f(now) { const p = Math.min(1, (now - t0) / 1800); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); })(t0);
+};
+const io = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  const el = e.target;
+  el.classList.add("in"); io.unobserve(el);
+  if (!reduce) el.querySelectorAll(".count").forEach(countUp);
+  if (!reduce) el.querySelectorAll(".label b").forEach(scrambleNum);
+  if (el === chatwin) { buildSummary(); if (!reduce) setTimeout(() => setEnglish(true), 1600); }
+}), { threshold: 0.25 });
+document.querySelectorAll(".sec-head, .tile, #chatwin, #timeline").forEach((el) => io.observe(el));
+if (reduce) document.querySelectorAll(".count").forEach((c) => (c.textContent = c.dataset.to));
+
+// 04: the rail fills as you scroll and each step lights up when the fill reaches it.
+const steps = document.getElementById("steps"), isteps = [...steps.querySelectorAll(".istep")];
+function rail() {
+  const r = steps.getBoundingClientRect(), p = Math.min(1, Math.max(0, (innerHeight * 0.6 - r.top) / r.height));
+  steps.style.setProperty("--p", p.toFixed(3));
+  isteps.forEach((s) => s.classList.toggle("on", s.offsetTop <= p * r.height + 10));
+}
+addEventListener("scroll", rail, { passive: true }); rail();
+
+// Copy button.
+document.querySelectorAll(".copy").forEach((b) => b.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add("done"); b.querySelector("span").textContent = "Copied"; }
+  catch { b.querySelector("span").textContent = "Select & copy"; }
+  setTimeout(() => { b.classList.remove("done"); b.querySelector("span").textContent = "Copy"; }, 1800);
+}));
+
+// ------------------------------------------------------------ server status
 async function checkStatus() {
   const status = document.getElementById("status");
   const text = document.getElementById("status-text");
@@ -14,20 +205,6 @@ async function checkStatus() {
     text.textContent = "server offline";
   }
 }
-
-document.querySelectorAll(".copy").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    const label = btn.querySelector(".copy-label");
-    try {
-      await navigator.clipboard.writeText(btn.dataset.copy);
-      btn.classList.add("done");
-      label.textContent = "Copied";
-    } catch {
-      label.textContent = "Select & copy";
-    }
-    setTimeout(() => { btn.classList.remove("done"); label.textContent = "Copy"; }, 1800);
-  });
-});
 
 checkStatus();
 
@@ -72,68 +249,3 @@ installBtn.addEventListener("click", async () => {
   }
 });
 iosTip.querySelector(".ios-close").addEventListener("click", () => { iosTip.hidden = true; });
-
-// ------------------------------------------------------------ motion
-// Only when the page set .anim (no "reduce motion" preference). Sections fade in as they
-// scroll into view, the chart's bars grow and its numbers count up, and the Telugu outline
-// behind the title drifts a little slower than the page.
-const root = document.documentElement;
-if (root.classList.contains("anim") && !("IntersectionObserver" in window)) root.classList.remove("anim");
-
-function countUp(el, to, { decimals = 0, prefix = "", suffix = "", delay = 0, duration = 1000 } = {}) {
-  const start = performance.now() + delay;
-  const ease = (t) => 1 - Math.pow(1 - t, 3);
-  const frame = (now) => {
-    const t = Math.min(1, Math.max(0, (now - start) / duration));
-    el.textContent = prefix + (to * ease(t)).toFixed(decimals) + suffix;
-    if (t < 1) requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-}
-
-if (root.classList.contains("anim")) {
-  document.querySelectorAll(".stagger").forEach((list) => {
-    [...list.children].forEach((child, i) => child.style.setProperty("--i", i));
-  });
-
-  const io = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      const el = entry.target;
-      el.classList.add("in");
-      io.unobserve(el);
-      if (el.matches(".acc")) {
-        el.querySelectorAll(".acc-val").forEach((val) => {
-          const i = Number(val.parentElement.style.getPropertyValue("--i")) || 0;
-          countUp(val, Number(val.dataset.to), {
-            prefix: val.closest(".goal") ? "~" : "", suffix: "%", delay: i * 140 + 350, duration: 1100,
-          });
-        });
-      }
-    }
-  }, { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
-  document.querySelectorAll(".section > *").forEach((el) => io.observe(el));
-
-  // The hero's "97.1%": count up from 0 while the hero rises in.
-  const first = document.querySelector(".metric dd")?.firstChild;
-  if (first && first.nodeType === Node.TEXT_NODE) {
-    const target = parseFloat(first.textContent);
-    const decimals = (first.textContent.split(".")[1] || "").trim().length;
-    if (!Number.isNaN(target)) {
-      const span = document.createElement("b");   // not <span>: ".metric span" is the small caption style
-      first.replaceWith(span);
-      countUp(span, target, { decimals, delay: 500, duration: 1400 });
-    }
-  }
-
-  const mark = document.querySelector(".watermark");
-  let queued = false;
-  window.addEventListener("scroll", () => {
-    if (queued || !mark) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      mark.style.setProperty("--py", `${Math.min(window.scrollY, 900) * 0.3}px`);
-      queued = false;
-    });
-  }, { passive: true });
-}
