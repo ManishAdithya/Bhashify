@@ -22,16 +22,45 @@ if (introOn) {
   intro.querySelector(".skip").addEventListener("click", skip);
   addEventListener("keydown", onKey);
   const abc = "అఆఇఈఉకఖగచజటతదనపబమయరలవసహ";
+  const others = abc.replace("అ", "");   // the rain has exactly one అ: the one that gets caught
   const rainBox = intro.querySelector(".rain");
   const count = Math.round(Math.min(130, innerWidth / 11));
   for (let i = 0; i < count; i++) {
     const s = document.createElement("span");
-    s.textContent = abc[Math.floor(Math.random() * abc.length)];
+    s.textContent = others[Math.floor(Math.random() * others.length)];
     s.style.left = (Math.random() * 97) + "%";
     s.style.setProperty("--d", (Math.random() * 1.4).toFixed(2) + "s");
     s.style.setProperty("--y", Math.round(innerHeight * (0.74 + Math.random() * 0.3)) + "px");
     rainBox.append(s);
   }
+  const caught = document.createElement("span");
+  caught.className = "catch"; caught.textContent = "అ";
+  caught.style.left = (44 + Math.random() * 10) + "%";
+  caught.style.setProperty("--d", "0.7s");
+  caught.style.setProperty("--y", Math.round(innerHeight * 0.82) + "px");
+  rainBox.append(caught);
+  // 3.0s: lift the caught అ out of the pile and fly it into the big అ's place.
+  timers.push(setTimeout(() => {
+    const te = intro.querySelector(".imark .te");
+    const from = caught.getBoundingClientRect(), to = te.getBoundingClientRect();
+    const fly = caught.cloneNode(true);
+    fly.className = "flyer";
+    Object.assign(fly.style, { left: from.left + "px", top: from.top + "px", fontSize: getComputedStyle(caught).fontSize,
+                               fontFamily: getComputedStyle(caught).fontFamily, fontWeight: 800, lineHeight: getComputedStyle(caught).lineHeight });
+    intro.append(fly);
+    caught.remove();
+    const s = parseFloat(getComputedStyle(te).fontSize) / parseFloat(getComputedStyle(fly).fontSize);
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    fly.animate([{ transform: "none" }, { transform: `translate(${dx}px, ${dy - 20}px) scale(${s * 1.08})`, offset: .8 },
+                           { transform: `translate(${dx}px, ${dy}px) scale(${s})` }],
+                          { duration: 750, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" });
+    // Hand over to the big అ when the flight ends; it keeps the glow for a moment, then lets it go.
+    timers.push(setTimeout(() => {
+      Object.assign(te.style, { opacity: 1, textShadow: getComputedStyle(fly).textShadow, transition: "text-shadow .8s ease" });
+      fly.remove();
+      requestAnimationFrame(() => requestAnimationFrame(() => (te.style.textShadow = "none")));
+    }, 760));
+  }, 3000));
   const scr = intro.querySelector(".tscr");
   const t0 = performance.now();
   (function scramble(now) {

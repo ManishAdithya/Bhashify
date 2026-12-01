@@ -4,11 +4,11 @@
 // Styles, scripts, icons: cache first (their URLs carry a ?v= version, so updates get new URLs).
 // Never cached: the API (live answers), the demo video (large, streamed in ranges) and the
 // extension zip (always the latest).
-const CACHE = "bhashify-v16";
+const CACHE = "bhashify-v18";
 const SHELL = [
   "/",
-  "/static/style.css?v=21",
-  "/static/app.js?v=14",
+  "/static/style.css?v=22",
+  "/static/app.js?v=16",
   "/static/demo-poster.jpg",
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png",
