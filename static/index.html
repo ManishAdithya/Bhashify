@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Telugu:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=12" />
+  <link rel="stylesheet" href="/static/style.css?v=13" />
   <!-- Animations only when the visitor hasn't asked for reduced motion; set before the first paint. -->
   <script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("anim");</script>
   <!-- installable web app -->
@@ -67,8 +67,9 @@
       <div class="metric"><dt>Messages stored on our server</dt><dd>0</dd><span>read, summarized, forgotten</span></div>
       <div class="metric"><dt>Ways to translate a message</dt><dd>3</dd><span>hover · right-click · paste</span></div>
     </dl>
+    <!-- Two identical halves, so sliding the track left by half loops without a jump. -->
     <div class="watermark" aria-hidden="true">
-      <svg viewBox="0 0 760 320"><text x="380" y="250" text-anchor="middle">తెలుగు</text></svg>
+      <div class="wm-track"><span class="te">తెలుగు</span><span class="en">Telugu</span><span class="te">తెలుగు</span><span class="en">Telugu</span></div>
     </div>
   </section>
 
