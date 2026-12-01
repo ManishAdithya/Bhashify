@@ -9,7 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=17" />
+  <link rel="stylesheet" href="/static/style.css?v=18" />
+  <!-- The opening animation plays once per visit, and never for people who prefer reduced motion. -->
+  <script>try { if (sessionStorage.getItem("bh-intro") || matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("nointro"); else sessionStorage.setItem("bh-intro", "1"); } catch (e) {}</script>
   <!-- installable web app -->
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#000000" />
@@ -19,7 +21,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 </head>
 <body>
-<div class="curtain" aria-hidden="true"><span>అ</span></div>
+<div class="intro" aria-hidden="true">
+  <div class="rain"></div>
+  <div class="term"><div class="tline">&gt; decoding telglish…</div><div class="tbar"><i></i></div><div class="tscr"></div></div>
+  <div class="imark"><div class="imark-in"><span class="te">అ</span><span class="word"><span style="--i:0">B</span><span style="--i:1">h</span><span style="--i:2">a</span><span style="--i:3">s</span><span style="--i:4">h</span><span style="--i:5">i</span><span style="--i:6">f</span><span style="--i:7">y</span></span></div></div>
+</div>
 
 <nav><div class="wrap">
   <a class="logo" href="/" aria-label="Bhashify home"><b>అ</b>Bhashify</a>
@@ -39,7 +45,7 @@
   <div class="field lit" aria-hidden="true"></div>
   <div class="wrap">
     <p class="kicker"><i></i>Chrome extension for WhatsApp Web</p>
-    <h1><span class="line"><span class="hero-delay">Your Telugu group,</span></span><span class="line"><span class="hero-delay" style="animation-delay:1.27s">finally <em>in English.</em></span></span></h1>
+    <h1><span class="line"><span class="hero-delay">Your Telugu group,</span></span><span class="line"><span class="hero-delay">finally <em>in English.</em></span></span></h1>
     <div class="decoder" aria-live="polite">
       <div class="drow"><small>Telglish</small><span class="out" id="d-tg"></span></div>
       <div class="drow te"><small>తెలుగు</small><span class="out" id="d-te"></span></div>
@@ -204,6 +210,6 @@
   </footer>
 </main>
 
-<script src="/static/app.js?v=10"></script>
+<script src="/static/app.js?v=12"></script>
 </body>
 </html>

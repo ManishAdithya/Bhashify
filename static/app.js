@@ -1,5 +1,42 @@
 // Bhashify website: the hero, the live demos, reveals; plus server status and the installable app.
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const introOn = !document.documentElement.classList.contains("nointro");
+const INTRO_MS = introOn ? 3900 : 0;
+
+// ------------------------------------------------------------ opening
+// Letters rain while the decoder line scrambles; at the end the "అ Bhashify" mark flies onto
+// the real logo in the menu bar, which then takes over.
+if (introOn) {
+  const intro = document.querySelector(".intro");
+  const abc = "అఆఇఈఉకఖగచజటతదనపబమయరలవసహ";
+  const rainBox = intro.querySelector(".rain");
+  const count = Math.round(Math.min(130, innerWidth / 11));
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement("span");
+    s.textContent = abc[Math.floor(Math.random() * abc.length)];
+    s.style.left = (Math.random() * 97) + "%";
+    s.style.setProperty("--d", (Math.random() * 1.2).toFixed(2) + "s");
+    s.style.setProperty("--y", Math.round(innerHeight * (0.74 + Math.random() * 0.3)) + "px");
+    rainBox.append(s);
+  }
+  const scr = intro.querySelector(".tscr");
+  const t0 = performance.now();
+  (function scramble(now) {
+    const t = now - t0;
+    if (t > 500 && t < 1550) scr.textContent = Array.from({ length: 16 }, () => abc[Math.floor(Math.random() * abc.length)]).join("");
+    if (t < 1600) requestAnimationFrame(scramble);
+  })(t0);
+  setTimeout(() => {
+    const mark = intro.querySelector(".imark-in"), logo = document.querySelector(".logo");
+    const from = mark.getBoundingClientRect(), to = logo.getBoundingClientRect();
+    // Shrink "Bhashify" to the logo's text size; line up their vertical centres.
+    const s = parseFloat(getComputedStyle(logo).fontSize) / parseFloat(getComputedStyle(mark.querySelector(".word")).fontSize);
+    const dy = to.top + to.height / 2 - (from.top + (from.height * s) / 2);
+    mark.animate([{ transform: "none" }, { transform: `translate(${to.left - from.left}px, ${dy}px) scale(${s})` }],
+                 { duration: 700, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" });
+  }, 3150);
+  setTimeout(() => intro.remove(), 4400);
+}
 
 // Telugu letter field behind the hero, lit where the cursor is.
 const letters = "అఆఇఈఉఊఋఎఏఐఒఓఔకఖగఘచఛజఝటఠడఢణతథదధనపఫబభమయరలవశషసహళ";
@@ -58,7 +95,7 @@ async function decode(el, text, ms = 900, set = glyphs.en) {
   });
 }
 async function loop() {
-  await wait(reduce ? 0 : 2000);
+  await wait(reduce ? 0 : INTRO_MS + 900);
   for (let n = 0; ; n = (n + 1) % samples.length) {
     const [tg, te, en] = samples[n];
     if (reduce) { els[0].textContent = tg; els[1].textContent = te; els[2].textContent = en; return; }
