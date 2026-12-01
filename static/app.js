@@ -67,13 +67,18 @@ if (introOn) {
       { transform: `translate(${dx}px, calc(${LAND} + ${dy}px))` },
     ], timing);
     cIn.animate([{ scale: "1" }, { scale: String(s * 1.08), offset: .8 }, { scale: String(s) }], timing);
-    // Hand over to the big అ when the flight ends; it keeps the glow for a moment, then lets it go.
+    // When the flight ends, the big అ takes over, drawn the same and with the same glow.
     timers.push(setTimeout(() => {
-      Object.assign(te.style, { opacity: 1, textShadow: getComputedStyle(cIn).textShadow, transition: "text-shadow .8s ease" });
+      Object.assign(te.style, { opacity: 1, textShadow: "var(--glow)" });
       caught.remove();
-      requestAnimationFrame(() => requestAnimationFrame(() => (te.style.textShadow = "none")));
-    }, 810));
+    }, 820));
   }, 3180));
+  // Settled: as "Bhashify" starts to appear, the glow fades out.
+  timers.push(setTimeout(() => {
+    const te = intro.querySelector(".imark .te");
+    te.style.transition = "text-shadow 1.1s ease";
+    te.style.textShadow = "0 0 .35em rgba(255, 122, 47, 0), 0 0 .9em rgba(255, 122, 47, 0)";
+  }, 4300));
   // Type the terminal line one character at a time; the cursor follows the text.
   const tline = intro.querySelector(".tline"), line = [...tline.dataset.text];
   line.forEach((_, i) => timers.push(setTimeout(() => (tline.textContent = line.slice(0, i + 1).join("")), 100 + i * 38)));
