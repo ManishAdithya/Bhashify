@@ -238,6 +238,41 @@ The 140 test sentences are clean and stand alone. Group chat isn't: words lose l
 
 **Caveats:** 100 messages is small, and 20 per category means one message is 5 points. They're harder than average chat by design, so 82% is not the app's everyday accuracy.
 
+### 8b. A slang dictionary, two more rules, and how noisy one run is (2 Dec 2026)
+
+**Slang dictionary** (`data/slang.jsonl`, `app/slang.py`): 20 chat expressions reviewed by a native speaker ("sare le", "lite teesko", "lolli", "pakka", "mama"...), each with possible meanings, tones and two examples. When a message contains one, the entry goes to both model steps as a reference ("pick the meaning that fits this conversation, or none"). Nothing is replaced in the text: "sare le" is "Okay, sounds good" after a plan and "Alright, never mind" after bad news.
+
+Some dictionary entries were written for words that also appear in the test sets, which would make those rows easy. So the evaluation reports rows with a dictionary word separately: 9 of the 100 hard messages, 3 of the 14 user chats and 4 of the 140 test sentences.
+
+**Two more rules for messages with chat context:** praise or "great" right after bad news is sarcasm and should read as sarcasm; and a short "okay" to a request should say what was agreed ("sare" after "don't push now" = "Okay, I won't push now").
+
+| Hard messages, one run each | Before (82/100) | With the dictionary and rules |
+|---|---|---|
+| Dialect and slang | 14/20 | **17/20** |
+| Telugu + English script mixed | 19/20 | **20/20** |
+| Sarcasm and jokes | 17/20 | 16/20 |
+| Typos and voice typing | 14/20 | 12/20 |
+| Short replies | 18/20 | 14/20 |
+| **Total** | **82/100** | **79/100** |
+| Rows with a dictionary word | | 8/9 |
+
+The 4 test sentences with a dictionary word stayed correct (4/4).
+
+**The drop in short replies was noise, not the new rule.** To check, the 20 short replies were run twice with the first short-reply note and twice with the new one:
+
+| Short replies (20) | Run 1 | Run 2 | Average |
+|---|---|---|---|
+| First note | 15 | 13 | 14 |
+| New note | 17 | 14 | 15.5 |
+
+The same 20 messages scored anywhere from 13 to 18 depending on the run, so a single run can't tell apart changes smaller than about 3 messages on a category, or about 3 points on the 100. The new note helps where it should ("Okay, I'll return it." instead of "Okay"; "It's okay without milk.") and occasionally adds detail the judge marks down ("Okay, I'll come directly to the stop.").
+
+**Decision:** keep the dictionary (a clear gain on slang) and the new rules (no measurable harm, and they fix the sarcasm and "what was agreed" cases seen in real chats). Next: translate at temperature 0 to make answers and scores more repeatable, and report the average of two runs instead of one.
+
+**User chats:** 14 conversations typed by the reviewer in WhatsApp (`data/cache/user_chats.txt`, out of git) scored 7-9 of 14 across runs. Fixed by the new rules: "Super ra nuvvu" after the database was deleted is now "Awesome, great job, man (sarcastic)", and "Sare" after "don't push now" is "Okay, I won't push it now".
+
+**Evaluation key:** the eval scripts now use `GEMINI_EVAL_KEY`, a key from a separate Google project. Gemini's free limit (500 requests a day per model) is counted per project, so testing no longer uses up the live site's quota.
+
 ## How to reproduce
 
 ```bash
@@ -250,6 +285,8 @@ python -m eval.run_eval --model gemini-flash-lite-latest --judge --only-failing 
 python -m eval.support_eval --retrieval-only        # compare the 4 search methods
 python -m eval.support_eval --model gemini-flash-lite-latest --checkpoint eval/results/support.jsonl
 python -m eval.real_eval data/cache/real_messages.txt --context --checkpoint eval/results/real.jsonl  # section 8
+python -m eval.real_eval data/cache/real_messages.txt --context --category short_reply --short-note v1 --checkpoint eval/results/ab.jsonl  # 8b
+python -m eval.run_eval --judge --skip-detection --ids frn-04,tech-08,tg-04,long-06 --checkpoint eval/results/dict.jsonl  # 8b
 ```
 
 A full 140-sentence run with a judge uses roughly 200k tokens, about one day of Groq's free tier. With `--checkpoint`, a run stopped by the limit continues where it left off when started again.
