@@ -122,6 +122,7 @@ h1 em { font: italic 400 1.04em/1 var(--serif); letter-spacing: -.02em; color: v
 
 /* ---------- sections 01-04 */
 .sec { padding: 140px 0 0; }
+#install.sec { padding-top: 84px; }   /* closer to the accuracy chart above it */
 .sec-head { text-align: center; display: flex; flex-direction: column; align-items: center; max-width: 900px; margin: 0 auto 56px; }
 .label { display: inline-flex; align-items: center; gap: 14px; font: 500 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
 .label b { font: 800 26px/1 var(--sans); letter-spacing: -.04em; color: var(--lime); min-width: 1.4em; text-align: right; font-variant-numeric: tabular-nums; }
@@ -235,7 +236,7 @@ h2 .w { display: inline-block; opacity: 0; filter: blur(10px); transform: transl
 .ring-card .from { display: inline-block; margin-top: 14px; font: 500 12px var(--mono); color: var(--dim); }
 .ring-card .from b { color: var(--lime); font-weight: 500; }
 /* first version -> Bhashify 1.0: lines draw in, dots and numbers follow */
-.journey { margin-top: 16px; padding: 28px 30px 26px; }
+.journey { margin-top: 56px; padding: 28px 30px 26px; }
 .jhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px 24px; margin-bottom: 26px; }
 .jhead h3 { margin: 0; font: 600 22px/1.2 var(--sans); letter-spacing: -.03em; }
 .jhead h3 em { font: italic 400 1.1em var(--serif); color: var(--lime); }
@@ -305,6 +306,7 @@ h2 .w { display: inline-block; opacity: 0; filter: blur(10px); transform: transl
   .btn { padding: 14px 20px; }
   .cta { flex-direction: column; align-items: stretch; } .cta .btn { justify-content: center; }
   .sec { padding-top: 96px; }
+  #install.sec { padding-top: 64px; } .journey { margin-top: 36px; }
   .bento, .rings, .chatwin { grid-template-columns: minmax(0, 1fr); }
   .t-sum, .t-imp, .t-who, .t-tr { grid-column: auto; }
   .chat-l { border-right: 0; border-bottom: 1px solid var(--line); }
