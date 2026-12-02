@@ -25,6 +25,17 @@ LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("GROQ_API_KEY", "")
 # on LLM_BASE_URL. Lets the eval compare a Gemini model without moving the judge.
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_BASE_URL = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
+# A separate key (its own Google project, so its own free daily quota) for the evaluation
+# scripts, so testing never uses up the live site's quota. The site itself never reads it.
+GEMINI_EVAL_KEY = os.getenv("GEMINI_EVAL_KEY", "")
+
+
+def use_eval_key() -> bool:
+    """Called by the eval scripts: send Gemini calls on the eval key, if one is set."""
+    global GEMINI_API_KEY
+    if GEMINI_EVAL_KEY:
+        GEMINI_API_KEY = GEMINI_EVAL_KEY
+    return bool(GEMINI_EVAL_KEY)
 
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")
 GROQ_MODEL = "openai/gpt-oss-120b"     # OpenAI's open-weights model, on Groq

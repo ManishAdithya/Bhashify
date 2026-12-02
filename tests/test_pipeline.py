@@ -180,6 +180,15 @@ def test_short_reply_with_context_gets_a_note_next_to_it(monkeypatch):
     last = prep.messages[-1]
     assert last["role"] == "user" and last["content"].startswith("vaddu ra")
     assert "short reply" in last["content"]
+    assert "what is agreed" in last["content"] and "sarcastic" in last["content"]
+
+
+def test_context_section_explains_sarcasm(monkeypatch):
+    calls = []
+    live(monkeypatch, calls)
+    prep = run(pipeline.prepare("translate", "baagundi ra", context=["A: phone padipoyindi"]))
+    system = prep.messages[0]["content"]
+    assert "right after bad news" in system and "(sarcastic)" in system
 
 
 def test_no_note_without_context_or_for_long_messages(monkeypatch):

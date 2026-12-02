@@ -282,6 +282,7 @@ async def main() -> None:
                          "(and on Groq it has its own rate-limit quota)")
     ap.add_argument("--native", type=int, default=0, metavar="N", help="also test Telugu-script mode on N pairs")
     ap.add_argument("--limit", type=int, default=0, help="only use the first N test rows (quick runs)")
+    ap.add_argument("--ids", default="", help="only these test rows, comma-separated (e.g. frn-04,tg-04)")
     ap.add_argument("--skip-detection", action="store_true")
     ap.add_argument("--no-pivot", action="store_true", help="translate directly, without the Telugu-script step")
     ap.add_argument("--checkpoint", type=Path, default=None,
@@ -293,6 +294,8 @@ async def main() -> None:
                     help="similar pool examples per message (0 = off, to measure retrieval's effect)")
     args = ap.parse_args()
     config.FALLBACK_MODEL = ""   # measure the model asked for: never swap in another one on errors
+    if config.use_eval_key():
+        print("(Gemini calls use GEMINI_EVAL_KEY, not the live site's key)")
     config.RETRIEVAL_K = args.retrieval_k
     config.TRANSLATE_PIVOT = not args.no_pivot
 
@@ -308,6 +311,10 @@ async def main() -> None:
         print(f"Only the {len(rows)} rows that {args.only_failing.name} got wrong.")
     if args.limit:
         rows, negatives = rows[: args.limit], negatives[: max(3, args.limit // 5)]
+    if args.ids:
+        wanted_ids = {i.strip() for i in args.ids.split(",") if i.strip()}
+        rows = [r for r in rows if r["id"] in wanted_ids]
+        print(f"Only the {len(rows)} rows asked for with --ids.")
     drafts = sum(not r.get("reviewed") for r in rows)
     if drafts:
         print(f"Note: {len(rows) - drafts}/{len(rows)} test references were checked by a native speaker; "

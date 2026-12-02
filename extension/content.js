@@ -20,11 +20,22 @@
   // Sent or received? WhatsApp's message ids start with "true_" for messages you sent and
   // "false_" for ones you received; that has been stable for years, unlike class names
   // (".message-in" / ".message-out" stopped matching for some users). Classes stay as a fallback.
+  // WhatsApp changes its internal names, so several signals are tried in turn; the last one
+  // (which side of the chat the bubble is on) doesn't depend on any of them.
   function isMine(el) {
-    const id = el.closest("[data-id]")?.getAttribute("data-id") || "";
+    const row = el.closest("[data-id]");
+    const id = row?.getAttribute("data-id") || "";
     if (id.startsWith("true_")) return true;
     if (id.startsWith("false_")) return false;
-    return !!el.closest(".message-out");
+    if (el.closest(".message-out")) return true;
+    if (el.closest(".message-in")) return false;
+    // Only your own messages carry delivery ticks (or the clock while sending).
+    if ((row || el).querySelector('[data-icon^="msg-check"], [data-icon^="msg-dblcheck"], [data-icon="msg-time"], [aria-label=" Read "], [aria-label=" Delivered "], [aria-label=" Sent "]')) return true;
+    // Your messages sit on the right half of the chat.
+    const chat = document.querySelector("#main")?.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    if (chat && box.width) return box.left + box.width / 2 > chat.left + chat.width / 2;
+    return false;
   }
 
   function messageText(el) {

@@ -79,6 +79,8 @@ async def main() -> None:
     ap.add_argument("--skip", default="", help="comma-separated row ids already done in an earlier run")
     args = ap.parse_args()
     config.FALLBACK_MODEL = ""   # measure the model asked for: never swap in another one on errors
+    if config.use_eval_key():
+        print("(Gemini calls use GEMINI_EVAL_KEY, not the live site's key)")
 
     base = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
     rows = [r for r in base["rows"] if "judge_score" in r]

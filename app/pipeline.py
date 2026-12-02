@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from . import config
+from . import config, slang
 from .detect import script_of
 from .llm import LLMError, stream_chat
 from .kb import Hit, retrieve
@@ -37,6 +37,7 @@ class Prepared:
     sources: list[Hit] = field(default_factory=list)   # support mode: articles given to the agent
     retrieval: str | None = None         # support mode: which search method found them
     english: str | None = None           # support mode: the question translated for search
+    slang_terms: list[str] = field(default_factory=list)   # dictionary entries given as hints
 
 
 def needs_pivot(mode: str, text: str) -> bool:
@@ -65,8 +66,8 @@ prefer the reading that fits the topic of the chat.
 
 
 async def to_telugu_script(text: str, similar: list[tuple[str, str]], model: str | None,
-                           context: list[str] | None = None) -> str:
-    extra = PIVOT_REPAIR + (chat_context(context, for_pivot=True) if context else "")
+                           context: list[str] | None = None, slang_hints: str = "") -> str:
+    extra = PIVOT_REPAIR + slang_hints + (chat_context(context, for_pivot=True) if context else "")
     msgs = build_messages("native", text, similar=similar, extra_system=extra)
     out = "".join([p async for p in stream_chat(msgs, model)])
     return out.strip().split("\n")[0].strip()   # first line is the script, then "— English"
@@ -87,7 +88,10 @@ def chat_context(lines: list[str], for_pivot: bool = False) -> str:
             "\"No, don't take my umbrella.\"\n"
             "- work out who \"it\", \"he\", \"that\" or \"there\" is, and what a typo or a "
             "half-word most likely is, given the topic.\n"
-            "- notice sarcasm and jokes, and keep the tone.\n"
+            "- notice sarcasm and jokes. Praise, thanks or \"great\" right after bad news, a mistake "
+            "or a failure is almost always sarcastic. A reader without the Telugu can't hear the "
+            "tone, so make it plain: after \"the bus left without us\", \"nice timing ra\" is "
+            "\"Wow, great timing, man (sarcastic).\" Don't mark sincere praise as sarcastic.\n"
             "Keep the message's own person (I / you / we) and tense; don't add anything "
             "that isn't implied by the conversation.\n" + body)
 
@@ -96,14 +100,17 @@ async def prepare(mode: str, text: str, history: list[dict] | None = None,
                   model: str | None = None, context: list[str] | None = None) -> Prepared:
     examples = similar_examples(text, config.RETRIEVAL_K)
     similar = [(e.text, e.reference) for e in examples]
+    # Chat expressions from the dictionary (app/slang.py): possible meanings, not replacements.
+    found = slang.find(text) if mode != "support" else []
+    slang_hints = slang.hints(found)
     script, error = None, None
     if needs_pivot(mode, text):
         try:
-            script = await to_telugu_script(text, similar, model, context)
+            script = await to_telugu_script(text, similar, model, context, slang_hints)
         except LLMError as exc:
             # The pivot only improves accuracy; if it fails, translate directly instead of failing.
             error = str(exc)
-    sources, method, english, extra = [], None, None, ""
+    sources, method, english, extra = [], None, None, slang_hints
     if mode == "support":
         # Short follow-ups ("adi eppudu vastadi?") need the previous question to be found.
         last_user = next((t["content"] for t in reversed(history or []) if t.get("role") == "user"), "")
@@ -118,12 +125,21 @@ async def prepare(mode: str, text: str, history: list[dict] | None = None,
         # "Okay" / "Yeah, man"), partly because the retrieved examples right before the
         # message are short pairs too. A note next to the message itself is hard to miss.
         messages[-1] = {"role": "user", "content": text + SHORT_REPLY_NOTE}
-    return Prepared(messages, examples, script, error, sources, method, english)
+    return Prepared(messages, examples, script, error, sources, method, english,
+                    [e.term for e in found])
 
+
+# The first version (measured: short replies 12 -> 18 of 20). Kept to compare against.
+SHORT_REPLY_NOTE_V1 = ("\n\n(This is a short reply to the earlier messages. Translate it so that "
+                       "someone who can't read those messages knows what it answers: not just \"No\", "
+                       "but e.g. \"No, don't bring the umbrella.\" Only the translation, no notes.)")
 
 SHORT_REPLY_NOTE = ("\n\n(This is a short reply to the earlier messages. Translate it so that "
                     "someone who can't read those messages knows what it answers: not just \"No\", "
-                    "but e.g. \"No, don't bring the umbrella.\" Only the translation, no notes.)")
+                    "but e.g. \"No, don't bring the umbrella.\" If it agrees to a request or an "
+                    "instruction, say what is agreed: after \"don't call him today\", \"sare\" is "
+                    "\"Okay, I won't call him today.\" If it is sarcastic, make that plain. "
+                    "Only the translation, no notes.)")
 
 
 def is_short_reply(text: str) -> bool:

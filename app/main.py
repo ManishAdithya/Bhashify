@@ -173,7 +173,7 @@ async def translate_stream(req: TranslateRequest):
                                "examples": [{"text": e.text, "score": e.score} for e in prep.examples],
                                "telugu_script": prep.telugu_script, "pivot_error": prep.pivot_error,
                                "sources": [{"id": h.id, "title": h.title, "score": h.score} for h in prep.sources],
-                               "retrieval": prep.retrieval})
+                               "retrieval": prep.retrieval, "slang": prep.slang_terms})
             messages = prep.messages
             # 3) Every token as soon as the model produces it.
             async for piece in stream_chat(messages, model):

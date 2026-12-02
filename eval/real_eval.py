@@ -26,7 +26,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-from app import config
+from app import config, slang
 from app.llm import LLMError, stream_chat
 from app.pipeline import prepare
 
@@ -70,8 +70,16 @@ async def main() -> None:
     ap.add_argument("--context", action="store_true", help="give the app the earlier messages too")
     ap.add_argument("--checkpoint", type=Path, required=True)
     ap.add_argument("--category", default=None, help="only rows of this category, e.g. short_reply")
+    ap.add_argument("--short-note", choices=["current", "v1"], default="current",
+                    help="which note goes next to short replies (to compare versions)")
     args = ap.parse_args()
+    if args.short_note == "v1":
+        from app import pipeline
+        pipeline.SHORT_REPLY_NOTE = pipeline.SHORT_REPLY_NOTE_V1
+        print("(short replies use the first version of the note)")
     config.FALLBACK_MODEL = ""   # measure the model asked for: never swap in another one on errors
+    if config.use_eval_key():
+        print("(Gemini calls use GEMINI_EVAL_KEY, not the live site's key)")
 
     rows = load_rows(args.data)
     if args.category:
@@ -115,6 +123,14 @@ async def main() -> None:
     for cat, scores in sorted(by_cat.items()):
         ok = sum(s >= 4 for s in scores)
         print(f"   {cat:14} {ok}/{len(scores)} = {ok / len(scores):.0%}   avg {sum(scores) / len(scores):.2f}")
+    # A dictionary entry written for a word in this test set makes that row easy: the answer is
+    # in the prompt. So rows with a dictionary hit are reported apart from the rest.
+    hit = {r["id"] for r in rows if slang.find(r["text"])}
+    for name, part in (("with a dictionary hit", [r for r in scored if r["id"] in hit]),
+                       ("without", [r for r in scored if r["id"] not in hit])):
+        if part:
+            ok = sum(r["judge_score"] >= 4 for r in part)
+            print(f"   {name:22} {ok}/{len(part)} = {ok / len(part):.0%}")
 
 
 if __name__ == "__main__":
