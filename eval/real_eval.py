@@ -72,7 +72,11 @@ async def main() -> None:
     ap.add_argument("--category", default=None, help="only rows of this category, e.g. short_reply")
     ap.add_argument("--short-note", choices=["current", "v1"], default="current",
                     help="which note goes next to short replies (to compare versions)")
+    ap.add_argument("--temperature", type=float, default=None, help="override LLM_TEMPERATURE for this run")
     args = ap.parse_args()
+    if args.temperature is not None:
+        config.TEMPERATURE = args.temperature
+        print(f"(temperature {config.TEMPERATURE})")
     if args.short_note == "v1":
         from app import pipeline
         pipeline.SHORT_REPLY_NOTE = pipeline.SHORT_REPLY_NOTE_V1

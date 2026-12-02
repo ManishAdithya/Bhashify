@@ -57,7 +57,7 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 - **Converting to Telugu script before translating** (measured with GPT-OSS) raised accuracy from 73.6% to **77.1%** on the full test set (11 sentences fixed, 6 broken). That's smaller than the ~80% a targeted experiment predicted, and close to run-to-run noise, but it held up. **It's on by default**, at the cost of a second model call. Dialect vocabulary stays unfixed by any prompting strategy.
 - **Messy chat needs the conversation, not just better rules.** On 100 hard messages, rules for repairing shortened words ("mrchpoya", "petku") changed nothing alone (73 vs 75). With the 5 earlier messages as context they lifted typos from 9 to 14 of 20, and a note beside one-word replies ("sare") lifted those from 13 to 18 of 20. The 140-sentence score stayed at 97.1%.
 - **A slang dictionary, given as a reference, fixes slang without hard-coding it.** 20 reviewed expressions ("sare le", "lite teesko", "lolli") with possible meanings and tones go to the model when a message contains one; it picks the meaning that fits the chat. Dialect and slang went from 14 to 17 of 20, and 8 of 9 messages with a dictionary word were right (reported separately, since some entries cover test words).
-- **One run is not enough to compare prompts.** The same 20 short replies scored 13 to 18 across runs. Comparing two prompt versions over two runs each showed a "drop" from 18 to 14 was noise.
+- **One run is not enough to compare prompts.** The same 20 short replies scored 13 to 18 across runs. Comparing two prompt versions over two runs each showed a "drop" from 18 to 14 was noise. Temperature 0 doesn't remove the noise (3 in 4 answers still change between runs), so comparisons use two or more runs.
 - **A model grading its own answers overstated accuracy by 30 points** (80% vs 50% in a pilot), so translations are graded by a different model with a strict, meaning-by-meaning prompt.
 
 ## Features
@@ -219,7 +219,7 @@ The live site runs on [Vercel](https://vercel.com): import this repo, add `GROQ_
 - [x] Confirm the pivot with a full 140-sentence run (77.1%)
 - [x] A separate set of 100 hard chat messages with their earlier messages; use that context when translating (75 → 82)
 - [x] A reviewed slang dictionary used as a reference (slang 14 → 17 of 20), and rules for sarcasm and short agreements
-- [ ] Translate at temperature 0 and report the average of two runs, so small changes can be measured
+- [x] Test temperature 0 for repeatable answers: it doesn't help with Gemini (3 in 4 answers still change between runs), so prompt changes are compared over two or more runs instead
 - [ ] Add real (consented) chat messages to the test set and report their score separately
 - [x] Full 140-sentence run with Gemini Flash-Lite (97.1%) and make it the default, with a GPT-OSS fallback
 - [ ] Compare with a stronger or Indic-specialised model

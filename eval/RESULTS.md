@@ -267,7 +267,18 @@ The 4 test sentences with a dictionary word stayed correct (4/4).
 
 The same 20 messages scored anywhere from 13 to 18 depending on the run, so a single run can't tell apart changes smaller than about 3 messages on a category, or about 3 points on the 100. The new note helps where it should ("Okay, I'll return it." instead of "Okay"; "It's okay without milk.") and occasionally adds detail the judge marks down ("Okay, I'll come directly to the stop.").
 
-**Decision:** keep the dictionary (a clear gain on slang) and the new rules (no measurable harm, and they fix the sarcasm and "what was agreed" cases seen in real chats). Next: translate at temperature 0 to make answers and scores more repeatable, and report the average of two runs instead of one.
+**Decision:** keep the dictionary (a clear gain on slang) and the new rules (no measurable harm, and they fix the sarcasm and "what was agreed" cases seen in real chats).
+
+**Can the noise be removed? Temperature 0 doesn't do it.** The same sets were run twice at temperature 0 (the setting that should make a model repeat itself):
+
+| | Temperature 0.3 (live) | Temperature 0 |
+|---|---|---|
+| Short replies: identical answer in both runs | 5 of 20 | 5 of 20 |
+| User chats: identical answer in both runs | 4 of 14 | 5 of 14 |
+| Short replies correct (two runs) | 17, 14 | 14, 16 |
+| 100 hard messages | 79 | 77 (8 fixed, 10 broken) |
+
+Three out of four answers still changed between runs, likely because of Gemini's hidden "thinking" step, and accuracy stayed within the noise. A fixed `seed` would be the next tool, but Gemini's OpenAI-compatible endpoint rejects it (HTTP 400). So the live site stays at 0.3, and prompt changes are compared over at least two runs, with ranges reported, as above.
 
 **User chats:** 14 conversations typed by the reviewer in WhatsApp (`data/cache/user_chats.txt`, out of git) scored 7-9 of 14 across runs. Fixed by the new rules: "Super ra nuvvu" after the database was deleted is now "Awesome, great job, man (sarcastic)", and "Sare" after "don't push now" is "Okay, I won't push it now".
 
