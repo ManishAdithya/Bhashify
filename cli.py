@@ -2,7 +2,6 @@
 Terminal version of Bhashify — the simplest possible way to see streaming.
 
     python cli.py                      # interactive chat, translate mode
-    python cli.py --mode support       # act as a support agent
     python cli.py "nenu repu vastanu"  # one-shot translation
 """
 

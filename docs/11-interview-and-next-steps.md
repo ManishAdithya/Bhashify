@@ -22,7 +22,7 @@
 3. *How does your chatbot remember previous messages?* (the API is stateless; history is resent and trimmed to N turns)
 4. *What is a reasoning model?* (GPT-OSS "thinks" before answering; "low" effort keeps it fast; "medium" fixed more errors but is slower)
 5. *Open-weights vs. closed models: when would you choose each?*
-6. *What are hallucinations and how did you reduce them?* (rules like "never invent facts", low temperature, the support agent can't look up orders)
+6. *What are hallucinations and how did you reduce them?* (rules like "never invent facts", low temperature, a separate judge model, summaries checked for invented details)
 
 **About your design**
 7. *Why streaming? How does it work end to end?* (time to first token; `stream=True` → async generator → SSE → fetch reader)
@@ -57,7 +57,7 @@
 | **Compare an Indic-specialised model** (e.g. Sarvam, or AI4Bharat IndicTrans2 after transliteration) | Model selection, pipelines | ⭐⭐ |
 | **Bigger example pool** built from a general list of common verbs (not from test failures!) | Data collection, avoiding leakage | ⭐⭐ |
 | **Voice input** (Whisper via Groq) | Speech AI | ⭐⭐ |
-| **Tool calling**: a fake `get_order_status(order_id)` the support agent can call | Agents, function calling | ⭐⭐⭐ |
+| **Tool calling**: e.g. a `get_chat_messages(start, end)` tool the summarizer can call | Agents, function calling | ⭐⭐⭐ |
 | **Fine-tune a small model** with LoRA on Telglish pairs and compare with prompting | Fine-tuning, GPUs (Colab) | ⭐⭐⭐⭐ |
 
 ## 11.5 Make the GitHub repo shine

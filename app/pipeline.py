@@ -5,8 +5,6 @@ the web server, the CLI and the evaluation, so all three behave exactly the same
   1. Retrieval: find similar examples in the pool (app/retrieval.py).
   2. Pivot (translate mode only): first ask the model to write the message in
      Telugu script, then give that script to the translation prompt.
-  3. Support mode only: find the help-centre articles that answer the question
-     (app/kb.py) and put them in the prompt, so the agent answers from them.
 
 Why the pivot? Error analysis showed most wrong translations were everyday verbs
 the model misread in English letters ("lechaledu" → "slept" instead of "woke up").
@@ -23,8 +21,7 @@ from dataclasses import dataclass, field
 from . import config, slang
 from .detect import script_of
 from .llm import LLMError, stream_chat
-from .kb import Hit, retrieve
-from .prompts import build_messages, support_context
+from .prompts import build_messages
 from .retrieval import Match, similar_examples
 
 
@@ -34,9 +31,6 @@ class Prepared:
     examples: list[Match] = field(default_factory=list)
     telugu_script: str | None = None     # the pivot's output, if it ran
     pivot_error: str | None = None       # why the pivot was skipped, if it failed
-    sources: list[Hit] = field(default_factory=list)   # support mode: articles given to the agent
-    retrieval: str | None = None         # support mode: which search method found them
-    english: str | None = None           # support mode: the question translated for search
     slang_terms: list[str] = field(default_factory=list)   # dictionary entries given as hints
 
 
@@ -101,7 +95,7 @@ async def prepare(mode: str, text: str, history: list[dict] | None = None,
     examples = similar_examples(text, config.RETRIEVAL_K)
     similar = [(e.text, e.reference) for e in examples]
     # Chat expressions from the dictionary (app/slang.py): possible meanings, not replacements.
-    found = slang.find(text) if mode != "support" else []
+    found = slang.find(text)
     slang_hints = slang.hints(found)
     script, error = None, None
     if needs_pivot(mode, text):
@@ -110,13 +104,7 @@ async def prepare(mode: str, text: str, history: list[dict] | None = None,
         except LLMError as exc:
             # The pivot only improves accuracy; if it fails, translate directly instead of failing.
             error = str(exc)
-    sources, method, english, extra = [], None, None, slang_hints
-    if mode == "support":
-        # Short follow-ups ("adi eppudu vastadi?") need the previous question to be found.
-        last_user = next((t["content"] for t in reversed(history or []) if t.get("role") == "user"), "")
-        query = f"{last_user} {text}" if last_user and len(text.split()) < 6 else text
-        sources, method, english = await retrieve(query, model)
-        extra = support_context(sources, english)
+    extra = slang_hints
     if context:
         extra += chat_context(context)
     messages = build_messages(mode, text, history, similar, telugu_script=script, extra_system=extra)
@@ -125,8 +113,7 @@ async def prepare(mode: str, text: str, history: list[dict] | None = None,
         # "Okay" / "Yeah, man"), partly because the retrieved examples right before the
         # message are short pairs too. A note next to the message itself is hard to miss.
         messages[-1] = {"role": "user", "content": text + SHORT_REPLY_NOTE}
-    return Prepared(messages, examples, script, error, sources, method, english,
-                    [e.term for e in found])
+    return Prepared(messages, examples, script, error, [e.term for e in found])
 
 
 # The first version (measured: short replies 12 -> 18 of 20). Kept to compare against.

@@ -152,23 +152,6 @@ async def _stream_one(messages: list[dict], model: str) -> AsyncIterator[str]:
         raise LLMError(_friendly_error(exc)) from exc
 
 
-async def embed(texts: list[str], model: str | None = None) -> list[list[float]]:
-    """One vector per text from an embedding model (app/kb.py uses them for search)."""
-    model = model or config.EMBED_MODEL
-    if config.DEMO_MODE:
-        raise LLMError("Embeddings need an API key (demo mode).")
-    try:
-        resp = await get_client(model).embeddings.create(model=model, input=texts)
-    except LLMError:
-        raise
-    except Exception as exc:
-        raise LLMError(_friendly_error(exc)) from exc
-    # Returned in input order. (Gemini leaves `index` empty, so don't sort by it.)
-    if len(resp.data) != len(texts):
-        raise LLMError(f"Embedding model returned {len(resp.data)} vectors for {len(texts)} texts.")
-    return [d.embedding for d in resp.data]
-
-
 async def complete_json(messages: list[dict], model: str | None = None, max_tokens: int | None = None,
                         fallback: bool = True) -> dict:
     """Non-streaming call that asks the model for a JSON object (falls back like stream_chat)."""

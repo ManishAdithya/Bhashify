@@ -88,13 +88,6 @@ RETRIEVAL_K = int(os.getenv("RETRIEVAL_K", "4"))
 # app/pipeline.py). Fixed ~1 in 3 failing translations in our tests; costs one extra call.
 TRANSLATE_PIVOT = os.getenv("TRANSLATE_PIVOT", "1") == "1"
 
-# --- Grounded support agent (see app/kb.py) ----------------------------------
-# How support mode finds help-centre articles: lexical | translate | embed | hybrid,
-# or "auto" = embed when GEMINI_API_KEY is set, else translate (lexical in demo mode).
-SUPPORT_RETRIEVAL = os.getenv("SUPPORT_RETRIEVAL", "auto")
-SUPPORT_K = int(os.getenv("SUPPORT_K", "3"))          # articles given to the agent
-EMBED_MODEL = os.getenv("EMBED_MODEL", "gemini-embedding-2")  # multilingual embeddings
-
 # --- Chat summaries for the WhatsApp extension (see app/summarize.py) ---------
 # Empty = Gemini when GEMINI_API_KEY is set (huge context, best on Telglish), else DEFAULT_MODEL.
 SUMMARY_MODEL = os.getenv("SUMMARY_MODEL", "")

@@ -92,7 +92,7 @@ both in 3 out of 3 runs. The model still sometimes writes "today" next to the da
    reader can check. Measuring it properly needs a labelled set of real chats: count missed details
    (recall) and invented ones (hallucinations). That's on the roadmap.
 4. *Why does the model cite message ids?* Grounding. It makes hallucinations visible and lets the UI
-   show the source, the same idea as the support agent's `[kb-..]` citations.
+   show the source message behind each detail.
 5. *What's map-reduce summarization?* Summarize chunks separately (map), then summarize the summaries
    (reduce). It works around context limits; the cost is that details spanning two chunks can be
    split, which the merge prompt has to stitch together.

@@ -168,45 +168,7 @@ Biggest category gains: everyday chat 43% → 100%, college and exams 57% → 86
 
 **Decision:** Gemini Flash-Lite is now the default model whenever a Gemini key is set. If a Gemini call fails because its free daily quota (500 requests) is used up, it's rate-limited or overloaded, the app retries once on GPT-OSS-120B instead of failing. The evaluation scripts turn that fallback off, so a Gemini score is never secretly a GPT-OSS score.
 
-## 7. Grounded support agent: retrieval and hallucinations
-
-Support mode answers customer questions from a small English help centre (`data/kb/`, 28 articles for a fictional shop), citing each fact, and says it has no information when no article answers. It's measured on 65 Telglish questions (`data/support_questions.jsonl`): 53 that an article answers and 12 that none does (off-topic, plausible-but-missing policies, a request for a phone number the help centre doesn't have). **The questions are LLM-drafted and not yet reviewed by a native speaker.**
-
-### Cross-lingual retrieval: Telglish question → English article
-
-| Method | Right article first (hit@1) | In the top 3 given to the agent (recall@3) | MRR |
-|---|---|---|---|
-| Lexical (BM25 on the raw question) | 81.1% | 90.6% | 0.862 |
-| Translate to English, then BM25 | 81.1% | 96.2% | 0.880 |
-| **Multilingual embeddings** (`gemini-embedding-2`) | **96.2%** | **100%** | **0.981** |
-| Hybrid (translate + embeddings, rank fusion) | 90.6% | 100% | 0.953 |
-
-- **Embeddings win and need no extra LLM call**, so they're the default when a Gemini key is set (`SUPPORT_RETRIEVAL=auto`). Without one, the app translates first.
-- **Lexical looks better than it should** because most drafted questions contain English words ("refund", "OTP", "COD"). It fails exactly where there are none: `dabbulu cut ayyayi` (money debited), `entha time padutundi` (how long does it take), and both Telugu-script questions.
-- Hybrid was slightly worse than embeddings alone: the translation sometimes pulled in a wrong article that BM25 then ranked high.
-
-### Answers (Gemini Flash-Lite answering, Qwen judging)
-
-| | First run | After fixes |
-|---|---|---|
-| **Answerable: correct** | 96.2% (51/53) | **100%** (53/53) |
-| Answerable: every claim supported by the articles | 100% | **100%** |
-| Answerable: cited a correct article | 96.2% | **100%** |
-| **Unanswerable: said it has no information** | 75.0% (9/12) | **91.7%** (11/12) |
-| Unanswerable: invented nothing | 91.7% | **100%** |
-
-**What the first run found, and the fixes:**
-1. **Cut-off answers** (both wrong answers, one unanswerable miss): Gemini's hidden thinking counts against the token limit, and even at "low" effort it sometimes used ~620 of 700 tokens, so replies stopped mid-sentence. Gemini now gets 2,048 extra tokens, and any reply that still hits the limit is marked *"answer cut off"* instead of looking complete.
-2. **One hallucination:** asked about shipping to the US, it said "we don't ship to the US". No article says that. "We don't offer X" is a claim too, and the prompt now says so.
-3. **A scoring bug:** a correct "no information" reply that also cited the contact article for the handoff wasn't counted as declining.
-
-The remaining miss: asked about a cricket match, it gave the "I only understand Telugu" reply instead of "I can only help with ShopKart". Not a hallucination, but the wrong refusal. A prompt rule fixes it in spot checks (cricket, weather), not yet in a full run.
-
-**GPT-OSS-120B on the same 65 questions** (the fallback model): answerable questions 100% correct, but every claim supported only 96.2% of the time and a correct article cited 92.5%. The bigger gap is on unanswerable questions: it said it had no information only **58.3%** of the time (Gemini: 91.7%). That's another reason Gemini is the default.
-
-**Caveats:** 65 questions is small, and they were drafted, not real. The judge passed one small overclaim (*"ShopKart has no phone number"*, when the article simply lists none), so it can be lenient on claims about what doesn't exist.
-
-## 8. Hard chat messages: typos, short replies, slang, sarcasm
+## 7. Hard chat messages: typos, short replies, slang, sarcasm
 
 The 140 test sentences are clean and stand alone. Group chat isn't: words lose letters ("mrchpoya", "petku"), replies are one word ("sare") and only make sense next to the earlier messages. So there's a second set of **100 hard messages**, 20 in each of 5 categories. Each comes with the 2–5 messages before it and the meaning in English. The file stays out of git (`data/cache/`); only the scores are here. Model: Gemini Flash-Lite, judge: Qwen, with the GPT-OSS fallback off.
 
@@ -238,7 +200,7 @@ The 140 test sentences are clean and stand alone. Group chat isn't: words lose l
 
 **Caveats:** 100 messages is small, and 20 per category means one message is 5 points. They're harder than average chat by design, so 82% is not the app's everyday accuracy.
 
-### 8b. A slang dictionary, two more rules, and how noisy one run is (2 Dec 2026)
+### 7b. A slang dictionary, two more rules, and how noisy one run is (2 Dec 2026)
 
 **Slang dictionary** (`data/slang.jsonl`, `app/slang.py`): 20 chat expressions reviewed by a native speaker ("sare le", "lite teesko", "lolli", "pakka", "mama"...), each with possible meanings, tones and two examples. When a message contains one, the entry goes to both model steps as a reference ("pick the meaning that fits this conversation, or none"). Nothing is replaced in the text: "sare le" is "Okay, sounds good" after a plan and "Alright, never mind" after bad news.
 
@@ -284,7 +246,7 @@ Three out of four answers still changed between runs, likely because of Gemini's
 
 **Evaluation key:** the eval scripts now use `GEMINI_EVAL_KEY`, a key from a separate Google project. Gemini's free limit (500 requests a day per model) is counted per project, so testing no longer uses up the live site's quota.
 
-## 9. Chat summaries: kept facts, wrong facts, invented details (2 Dec 2026)
+## 8. Chat summaries: kept facts, wrong facts, invented details (2 Dec 2026)
 
 Summaries are the extension's main feature, so they get their own test set: `data/summary_chats.jsonl`, **15 group chats** (102 messages) with the **43 facts** a good summary must contain, the chatter that should stay out of the important details, and what each chat tests:
 
@@ -296,7 +258,7 @@ Summaries are the extension's main feature, so they get their own test set: `dat
 - a chat where nothing important is said (any "important" detail would be invented)
 - Andhra, Telangana and Rayalaseema dialect, and Telugu script mixed with English
 
-**Method** (`eval/summary_eval.py`): the app's summarizer (Gemini Flash-Lite) writes each summary; a different model (Qwen) reads the chat, the summary and the fact list and marks every fact **kept**, **partly**, **missing** or **stated wrongly** (a wrong date, the old value after a correction), lists every claim the chat doesn't support, and flags chatter among the important details. Two runs each, because single runs vary (section 8b).
+**Method** (`eval/summary_eval.py`): the app's summarizer (Gemini Flash-Lite) writes each summary; a different model (Qwen) reads the chat, the summary and the fact list and marks every fact **kept**, **partly**, **missing** or **stated wrongly** (a wrong date, the old value after a correction), lists every claim the chat doesn't support, and flags chatter among the important details. Two runs each, because single runs vary (section 7b).
 
 | | First version | With the open-question rule (2 runs) |
 |---|---|---|
@@ -310,7 +272,9 @@ Summaries are the extension's main feature, so they get their own test set: `dat
 - **Everything else held:** the corrected exam date and the cancelled cancellation came out as the final value; "repu" became the right weekday and date; the UPI id, phone number and links were exact; the sarcasm wasn't taken as a fact; the buried attendance notice was found; and the chat with nothing important got an empty important list.
 - **Fixes to the test itself:** one chat was dated on a Friday and said "friday ki" (today or next week?), so it was moved to a Wednesday. The judge made three mistakes (a detail from the chat's name called invented, a correct "tomorrow (Sunday 29 Nov)" called wrong, and chatter in the "left out" line called noise); its instructions now cover those cases and it sees the chat's name.
 
-**Caveats:** the 15 chats were drafted by an LLM and are short (6–10 messages); real groups are longer and messier, so 100% is an upper bound, not everyday accuracy. They haven't been reviewed by a native speaker yet (`"reviewed": false`). The judge also accepted one borderline case ("followed up for an update" for "still unanswered"). Next: real, consented group chats, and longer ones that need the multi-part summarizer.
+**After a native speaker's review:** all 15 chats were then reviewed and revised by a native speaker: more natural wording (especially the Telangana and Rayalaseema chats), sharper facts (two facts merged, one moved to "leave out"; now 41 facts). On the reviewed set, the first full run kept **40 of 41** facts, with 0 wrong and 0 invented; the one miss is the judge contradicting itself ("no", with the note "the summary states the fact correctly"). A second run is pending (the evaluation key's daily limit ran out).
+
+**Caveats:** the chats are short (6–10 messages); real groups are longer and messier, so these scores are an upper bound, not everyday accuracy. The judge also accepted one borderline case ("followed up for an update" for "still unanswered"), and sometimes misspells its answer key (the script now reads "verdet" too). Next: real, consented group chats, and longer ones that need the multi-part summarizer.
 
 ## How to reproduce
 
@@ -321,12 +285,10 @@ python -m eval.run_eval --native 50                 # Telugu-script mode
 python -m eval.compare_strategies eval/results/<run>.json
 python -m eval.run_eval --judge --skip-detection --checkpoint eval/results/full.jsonl  # resumable
 python -m eval.run_eval --model gemini-flash-lite-latest --judge --only-failing eval/results/<run>.json
-python -m eval.support_eval --retrieval-only        # compare the 4 search methods
-python -m eval.support_eval --model gemini-flash-lite-latest --checkpoint eval/results/support.jsonl
-python -m eval.real_eval data/cache/real_messages.txt --context --checkpoint eval/results/real.jsonl  # section 8
-python -m eval.summary_eval --checkpoint eval/results/summary.jsonl   # section 9
-python -m eval.real_eval data/cache/real_messages.txt --context --category short_reply --short-note v1 --checkpoint eval/results/ab.jsonl  # 8b
-python -m eval.run_eval --judge --skip-detection --ids frn-04,tech-08,tg-04,long-06 --checkpoint eval/results/dict.jsonl  # 8b
+python -m eval.real_eval data/cache/real_messages.txt --context --checkpoint eval/results/real.jsonl  # section 7
+python -m eval.summary_eval --checkpoint eval/results/summary.jsonl   # section 8
+python -m eval.real_eval data/cache/real_messages.txt --context --category short_reply --short-note v1 --checkpoint eval/results/ab.jsonl  # 7b
+python -m eval.run_eval --judge --skip-detection --ids frn-04,tech-08,tg-04,long-06 --checkpoint eval/results/dict.jsonl  # 7b
 ```
 
 A full 140-sentence run with a judge uses roughly 200k tokens, about one day of Groq's free tier. With `--checkpoint`, a run stopped by the limit continues where it left off when started again.

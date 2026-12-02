@@ -98,7 +98,9 @@ def judge_prompt(c: dict, summary: dict) -> list[dict]:
 
 def verdicts(rec: dict) -> list[str]:
     """One verdict per fact, in order; a fact the judge skipped counts as missing."""
-    by_n = {f.get("n"): f.get("verdict") for f in rec["judge"].get("facts", []) if isinstance(f, dict)}
+    # The judge sometimes misspells the key ("verdet", "verict"): take any key that starts with "ver".
+    by_n = {f.get("n"): next((str(v).lower() for k, v in f.items() if k.startswith("ver")), None)
+            for f in rec["judge"].get("facts", []) if isinstance(f, dict)}
     return [by_n.get(i) if by_n.get(i) in ("yes", "partly", "no", "wrong") else "no" for i in range(1, len(rec["facts"]) + 1)]
 
 

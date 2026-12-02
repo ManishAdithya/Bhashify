@@ -73,7 +73,7 @@ def test_health():
 
 def test_modes_endpoint():
     ids = [m["id"] for m in client.get("/api/modes").json()]
-    assert {"translate", "explain", "native", "assistant", "support"} <= set(ids)
+    assert {"translate", "explain", "native", "assistant"} <= set(ids)
 
 
 def test_detect_endpoint_demo():

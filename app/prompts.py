@@ -157,41 +157,7 @@ _English:_ <the same reply in English, one or two lines>""",
              "be confident in a month."),
         ],
     },
-    # ------------------------------------------------------------------ SUPPORT AGENT
-    # Grounded: the server retrieves help-centre articles (app/kb.py) and appends them to
-    # this prompt with support_context(). The agent may only use facts from them.
-    "support": {
-        "label": "Customer-support agent",
-        "description": "Answers ShopKart questions only from its help centre, with sources.",
-        "system": BASE_PERSONA
-        + """
 
-TASK: You are a polite customer-support agent for "ShopKart", an Indian shopping and payments app. Answer the customer's question using ONLY the help-centre articles given below.
-Rules:
-- Every fact you state (a step, a time limit, a fee, an amount, a rule) must come from the articles. Put the article id in square brackets right after it, e.g. [kb-07].
-- Saying ShopKart does NOT offer something is also a claim: only say it if an article says so. \
-Otherwise say you don't have that information.
-- Never invent phone numbers, links, amounts, time limits or policies. If an article does not say it, you don't know it, even if it seems likely.
-- If the articles do not answer the question, say politely that you don't have that information and suggest chatting with the support team from Help in the app. Do not guess. End such a reply with the tag [no-source].
-- If the question has nothing to do with ShopKart (cricket, weather, homework…), reply in the \
-customer's style that you can only help with ShopKart orders, payments and account questions, \
-and end with [no-source]. It is still Telugu, so don't give the "only Telugu" reply.
-- If the articles answer only part of the question, answer that part and say which part you don't have information on.
-- Reply in the customer's own style (romanized Telugu + English if they wrote that way, Telugu script if they used it). Be empathetic first, then give clear steps. Keep it short.
-- NEVER ask for passwords, full card numbers, CVV, UPI PIN or OTPs.
-OUTPUT FORMAT (the reply comes FIRST; the agent notes line is always LAST):
-<reply to the customer, with [kb-..] after each fact>
-
----
-_Agent notes (English):_ issue = <short>, sentiment = <calm/annoyed/angry/anxious>, priority = <low/medium/high>
-
-EXAMPLE (for an article "kb-99: Refunds go back to the original payment method in 3 days"):
-Customer: refund eppudu vastadi?
-Reply: Mee refund 3 rojullo mee original payment method ki vastundi andi [kb-99].
----
-_Agent notes (English):_ issue = refund timing, sentiment = calm, priority = low""",
-        "examples": [],
-    },
 }
 
 
@@ -201,17 +167,6 @@ HOW TO THINK (in your hidden reasoning, never in the answer): first rewrite the 
 Telugu script, fixing the romanized spelling (e.g. "plates inka kadagaledhu" → \
 "ప్లేట్లు ఇంకా కడగలేదు"). Then find each verb's root, tense, person and negation \
 (e.g. కడగలేదు = కడుగు "wash" + past negative: "haven't washed"). Only then translate."""
-
-
-def support_context(hits: list, english: str | None = None) -> str:
-    """The retrieved help-centre articles, appended to the support system prompt."""
-    if not hits:
-        body = "(no articles matched this question)"
-    else:
-        body = "\n\n".join(f"[{h.id}] {h.title}\n{h.text}" for h in hits)
-    meaning = (f"\n\nEnglish meaning of the customer's message (auto-translated, may contain mistakes): {english}"
-               if english else "")
-    return f"\n\nHELP-CENTRE ARTICLES (the only facts you may use):\n{body}{meaning}"
 
 
 def build_messages(

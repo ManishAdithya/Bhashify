@@ -26,7 +26,7 @@
   <nav class="tabs" role="tablist" aria-label="Bhashify">
     <button class="tab" role="tab" data-tab="summary" aria-selected="true">Summary</button>
     <button class="tab" role="tab" data-tab="translate" aria-selected="false">Translate</button>
-    <button class="tab" role="tab" data-tab="settings" aria-selected="false">Settings</button>
+    <button class="tab" role="tab" data-tab="about" aria-selected="false">About</button>
   </nav>
 
   <!-- ------------------------------------------------------------ summary -->
@@ -52,23 +52,33 @@
     <div id="tr-out"></div>
   </section>
 
-  <!-- ------------------------------------------------------------ settings -->
-  <section id="tab-settings" class="pane" hidden>
-    <label class="field">
-      <span>Server</span>
-      <input id="server" type="url" spellcheck="false" />
-    </label>
-    <div class="row">
-      <button id="save-server" class="btn primary" type="button">Save &amp; test</button>
-      <button id="reset-server" class="btn ghost" type="button">Reset</button>
-    </div>
-    <p id="server-msg" class="hint"></p>
+  <!-- ------------------------------------------------------------ about -->
+  <section id="tab-about" class="pane" hidden>
+    <p class="about-lede"><b>Bhashify</b> turns Telugu typed in English letters into plain English:
+      summaries of your WhatsApp groups and a translation of any message.</p>
     <div class="note">
       <b>Privacy.</b> Messages are read only when you click Summarize or Translate, and only
       from the open chat and the period you chose. They are sent to the Bhashify server and
       its AI provider to make the summary, and are not stored. Names of group members are
       included so the summary can say who said what.
     </div>
+    <p class="hint"><a href="https://bhashify.vercel.app" target="_blank" rel="noopener">bhashify.vercel.app</a>
+      · <a href="https://github.com/ManishAdithya/Bhashify" target="_blank" rel="noopener">GitHub</a></p>
+
+    <!-- For developers: point the extension at another server (e.g. one running locally). -->
+    <details class="advanced">
+      <summary>Advanced: server</summary>
+      <p class="hint">Only needed if you run your own Bhashify server. Leave it as it is otherwise.</p>
+      <label class="field">
+        <span>Server</span>
+        <input id="server" type="url" spellcheck="false" />
+      </label>
+      <div class="row">
+        <button id="save-server" class="btn primary" type="button">Save &amp; test</button>
+        <button id="reset-server" class="btn ghost" type="button">Reset</button>
+      </div>
+      <p id="server-msg" class="hint"></p>
+    </details>
   </section>
 
   <script type="module" src="sidepanel.js"></script>

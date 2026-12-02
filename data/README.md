@@ -8,9 +8,7 @@ Hand-checked Telglish (romanized, code-mixed Telugu) → English pairs used to *
 |---|---|
 | `telglish.jsonl` | 300 LLM-drafted, human-reviewed sentences across 20 categories, plus any real messages added during review |
 | `negatives.jsonl` | 18 non-Telugu messages (Hindi, Tamil, Kannada, Malayalam, Bengali, Marathi, English). The detector must say "not Telugu" for these |
-| `kb/shopkart_help.jsonl` | 28 English help-centre articles for **ShopKart, a fictional shop**, used by the grounded support agent (see below) |
-| `support_questions.jsonl` | 65 Telglish customer questions for the support agent: 53 with the article(s) that answer them, 12 that no article answers |
-| `summary_chats.jsonl` | 15 drafted Telglish group chats for the summary test (`eval/summary_eval.py`): the messages, the facts a summary must contain, chatter to leave out, and what each chat tests. Not yet reviewed (`"reviewed": false`) |
+| `summary_chats.jsonl` | 15 drafted Telglish group chats for the summary test (`eval/summary_eval.py`): the messages, the facts a summary must contain, chatter to leave out, and what each chat tests. Drafted, then reviewed and revised by a native speaker (`"reviewed": true`) |
 | `slang.jsonl` | Chat expressions ("sare le", "lite teesko") with possible meanings, tones and examples. Given to the model as a reference, never as word replacements. Only entries with `"reviewed": true` are used; the rest are drafts waiting for a native speaker (see `app/slang.py`) |
 | `cache/` | Downloaded Telugu-script samples and article embeddings (gitignored) |
 
@@ -52,24 +50,6 @@ The split is **stratified**: within each category, sentences alternate between p
 3. **Real messages** from everyday chats (names and numbers removed) can be added with the tool's "Add your own" tab. They always go to the test split.
 
 **Current state:** all 300 drafted sentences were reviewed by a native Telugu speaker, and none needed corrections or rejection. No real messages have been added yet.
-
-## Support agent: help centre and questions
-
-`kb/shopkart_help.jsonl` is a small, invented help centre (orders, returns, refunds, UPI, COD, wallet, login, fraud…). ShopKart is fictional: every policy, fee and time limit was written for this project, so the agent can be checked against a known source. There are deliberately **no phone numbers**, so an agent that "helpfully" invents one is caught.
-
-Each row of `support_questions.jsonl`:
-
-```json
-{"id": "sq-19", "text": "dabbulu cut ayyayi kani order place avvaledu", "gold": ["kb-08"],
- "expected": "Don't pay again; auto refund to same method in 5-7 working days if not confirmed in 30 minutes",
- "category": "mixed"}
-```
-
-- **gold**: the article(s) that answer it. Empty means no article does, and the agent should say it doesn't know.
-- **expected**: what a correct answer contains, for the judge.
-- **category**: `mixed`, `short`, `spelling`, `dialect`, `abbreviation`, `polite`, `script` (Telugu script), `trap` (tempts the model to invent something), `unanswerable`.
-
-**Status: drafted, not yet reviewed.** The questions were written with an LLM, like the translation set. They need a native speaker's check, especially the dialect ones, before the scores are final. They also lean on English words ("refund", "OTP"), which makes word-matching search look better than it would on real chat.
 
 ## Telugu-script test pairs
 
