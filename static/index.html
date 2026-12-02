@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=30" />
+  <link rel="stylesheet" href="/static/style.css?v=31" />
   <!-- The opening animation plays once per visit, and never for people who prefer reduced motion. -->
   <script>try { if (sessionStorage.getItem("bh-intro") || matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("nointro"); else sessionStorage.setItem("bh-intro", "1"); } catch (e) {}</script>
   <!-- installable web app -->
@@ -162,16 +162,37 @@
         <div class="ring"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="85" /><circle class="fg" cx="100" cy="100" r="85" /><circle class="was" cx="100" cy="100" r="85" style="stroke-dashoffset:calc(-534 * .74)" /></svg><div class="ring-num"><span><span class="count" data-to="97">0</span><sup>%</sup></span></div></div>
         <h3>Everyday messages</h3><p>140 normal Telglish sentences</p><span class="from">started at <b>74%</b></span>
       </div>
-      <div class="tile ring-card" style="--v:82">
-        <div class="ring"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="85" /><circle class="fg" cx="100" cy="100" r="85" /><circle class="was" cx="100" cy="100" r="85" style="stroke-dashoffset:calc(-534 * .75)" /></svg><div class="ring-num"><span><span class="count" data-to="82">0</span><sup>%</sup></span></div></div>
-        <h3>Hard messages</h3><p>Typos, one-word replies, slang, sarcasm</p><span class="from">was <b>75%</b></span>
+      <div class="tile ring-card" style="--v:79">
+        <div class="ring"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="85" /><circle class="fg" cx="100" cy="100" r="85" /><circle class="was" cx="100" cy="100" r="85" style="stroke-dashoffset:calc(-534 * .75)" /></svg><div class="ring-num"><span><span class="count" data-to="79">0</span><sup>%</sup></span></div></div>
+        <h3>Hard messages</h3><p>Typos, one-word replies, slang, sarcasm</p><span class="from">was <b>75%</b> · 77–82% across runs</span>
       </div>
     </div>
-    <div class="timeline" id="timeline">
-      <div class="node"><b>Telugu-script step</b><span>write it in Telugu first</span> <em>+3</em></div>
-      <div class="node"><b>Switched to Gemini</b><span>a stronger model</span> <em>+20</em></div>
-      <div class="node"><b>Chat context</b><span>the earlier messages</span> <em>+7</em></div>
-      <div class="node next"><span class="badge">NEXT</span><b>Slang dictionary</b><span>Being measured now</span><div class="meter" aria-hidden="true"></div></div>
+    <div class="tile journey" id="journey" role="img" aria-label="How accuracy changed from the first version to Bhashify 1.0. Everyday messages: 73.6% at the start, 77.1% with the Telugu-script step, 97.1% after switching to Gemini, and 97.1% in Bhashify 1.0. Hard messages: 75% with Gemini, 82% with chat context, 77 to 82% in Bhashify 1.0.">
+      <div class="jhead">
+        <h3>From the first version to <em>Bhashify 1.0</em></h3>
+        <div class="jlegend"><span><i class="sw every"></i>Everyday messages</span><span><i class="sw hard"></i>Hard messages</span></div>
+      </div>
+      <div class="jplot">
+        <i class="jgrid" style="top:85.00%"><b>60%</b></i><i class="jgrid" style="top:66.25%"><b>70%</b></i><i class="jgrid" style="top:47.50%"><b>80%</b></i><i class="jgrid" style="top:28.75%"><b>90%</b></i><i class="jgrid" style="top:10.00%"><b>100%</b></i>
+        <div class="jnow" style="left:90%"><span>v1.0</span></div>
+        <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+          <path class="jline every" pathLength="1" d="M60.0,238.0 L270.0,211.8 L480.0,61.8 L690.0,61.8 L900.0,61.8" />
+          <path class="jline hard" pathLength="1" d="M480.0,227.5 L690.0,175.0 L900.0,197.5" />
+        </svg>
+        <i class="jband" style="left:90%;top:43.75%;height:9.38%"></i>
+        <i class="jdot every" style="left:6%;top:59.50%;--d:0.3s"></i><i class="jdot every" style="left:27%;top:52.94%;--d:0.55s"></i><i class="jdot every" style="left:48%;top:15.44%;--d:0.8s"></i><i class="jdot every" style="left:69%;top:15.44%;--d:1.05s"></i><i class="jdot every" style="left:90%;top:15.44%;--d:1.3s"></i>
+        <i class="jdot hard" style="left:48%;top:56.88%;--d:1.4s"></i><i class="jdot hard" style="left:69%;top:43.75%;--d:1.65s"></i><i class="jdot hard" style="left:90%;top:49.38%;--d:1.9s"></i>
+        <span class="jval every big" style="left:6%;top:59.50%;--dx:0px;--dy:26px;--d:0.4s">73.6%</span>
+        <span class="jval every" style="left:27%;top:52.94%;--dx:0px;--dy:-24px;--d:0.65s">77%</span>
+        <span class="jval every" style="left:48%;top:15.44%;--dx:0px;--dy:-24px;--d:0.9s">97%</span>
+        <span class="jval every big" style="left:90%;top:15.44%;--dx:0px;--dy:-30px;--d:1.4s">97.1%</span>
+        <span class="jval hard" style="left:48%;top:56.88%;--dx:0px;--dy:26px;--d:1.0s">75%</span>
+        <span class="jval hard" style="left:69%;top:43.75%;--dx:0px;--dy:-24px;--d:1.25s">82%</span>
+        <span class="jval hard big" style="left:90%;top:49.38%;--dx:0px;--dy:40px;--d:1.6s">77–82%</span>
+      </div>
+      <div class="jsteps">
+        <span style="left:6%"><b>Start</b>basic model</span><span style="left:27%"><b>+ Telugu script</b>write it in Telugu first</span><span style="left:48%"><b>Gemini</b>a stronger model</span><span style="left:69%"><b>+ Chat context</b>earlier messages</span><span style="left:90%" class=now><b>Bhashify 1.0</b>slang dictionary, rules</span>
+      </div>
     </div>
   </section>
 
@@ -211,6 +232,6 @@
   </footer>
 </main>
 
-<script src="/static/app.js?v=25"></script>
+<script src="/static/app.js?v=26"></script>
 </body>
 </html>

@@ -273,7 +273,7 @@ const io = new IntersectionObserver((es) => es.forEach((e) => {
   if (!reduce) el.querySelectorAll(".label b").forEach(scrambleNum);
   if (el === chatwin) { buildSummary(); if (!reduce) setTimeout(() => setEnglish(true), 1600); }
 }), { threshold: 0.25 });
-document.querySelectorAll(".sec-head, .tile, #chatwin, #timeline").forEach((el) => io.observe(el));
+document.querySelectorAll(".sec-head, .tile, #chatwin").forEach((el) => io.observe(el));
 if (reduce) document.querySelectorAll(".count").forEach((c) => (c.textContent = c.dataset.to));
 
 // 04: the rail fills as you scroll and each step lights up when the fill reaches it.
