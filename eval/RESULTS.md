@@ -284,6 +284,34 @@ Three out of four answers still changed between runs, likely because of Gemini's
 
 **Evaluation key:** the eval scripts now use `GEMINI_EVAL_KEY`, a key from a separate Google project. Gemini's free limit (500 requests a day per model) is counted per project, so testing no longer uses up the live site's quota.
 
+## 9. Chat summaries: kept facts, wrong facts, invented details (2 Dec 2026)
+
+Summaries are the extension's main feature, so they get their own test set: `data/summary_chats.jsonl`, **15 group chats** (102 messages) with the **43 facts** a good summary must contain, the chatter that should stay out of the important details, and what each chat tests:
+
+- a date corrected later in the chat ("monday kaadu, wednesday 2 Dec ki marchindi"), and a cancellation that was itself cancelled
+- relative dates to resolve ("repu", "sunday lopala") into real weekdays and dates
+- amounts, a UPI id, a phone number and links that must be copied exactly
+- sarcasm that must not become a fact, and an important line buried in cricket talk
+- a question to a colleague that nobody answers
+- a chat where nothing important is said (any "important" detail would be invented)
+- Andhra, Telangana and Rayalaseema dialect, and Telugu script mixed with English
+
+**Method** (`eval/summary_eval.py`): the app's summarizer (Gemini Flash-Lite) writes each summary; a different model (Qwen) reads the chat, the summary and the fact list and marks every fact **kept**, **partly**, **missing** or **stated wrongly** (a wrong date, the old value after a correction), lists every claim the chat doesn't support, and flags chatter among the important details. Two runs each, because single runs vary (section 8b).
+
+| | First version | With the open-question rule (2 runs) |
+|---|---|---|
+| Facts kept | 41/43 (95%) | **43/43 (100%)**, both runs |
+| Facts stated wrongly | 0 | **0** |
+| Summaries with nothing invented | 15/15 | **15/15** |
+| Chatter among important details | 0 | **0** |
+
+**What the first runs found:**
+- **One real gap, in both runs:** in the office chat, Sandeep asks Karthik about a bug twice and gets no reply; the summary said Karthik was asked, but not that the question was still open. A rule now tells the summarizer to say so, and it does ("Sandeep asked Karthik to check it (still unanswered/pending update)").
+- **Everything else held:** the corrected exam date and the cancelled cancellation came out as the final value; "repu" became the right weekday and date; the UPI id, phone number and links were exact; the sarcasm wasn't taken as a fact; the buried attendance notice was found; and the chat with nothing important got an empty important list.
+- **Fixes to the test itself:** one chat was dated on a Friday and said "friday ki" (today or next week?), so it was moved to a Wednesday. The judge made three mistakes (a detail from the chat's name called invented, a correct "tomorrow (Sunday 29 Nov)" called wrong, and chatter in the "left out" line called noise); its instructions now cover those cases and it sees the chat's name.
+
+**Caveats:** the 15 chats were drafted by an LLM and are short (6–10 messages); real groups are longer and messier, so 100% is an upper bound, not everyday accuracy. They haven't been reviewed by a native speaker yet (`"reviewed": false`). The judge also accepted one borderline case ("followed up for an update" for "still unanswered"). Next: real, consented group chats, and longer ones that need the multi-part summarizer.
+
 ## How to reproduce
 
 ```bash
@@ -296,6 +324,7 @@ python -m eval.run_eval --model gemini-flash-lite-latest --judge --only-failing 
 python -m eval.support_eval --retrieval-only        # compare the 4 search methods
 python -m eval.support_eval --model gemini-flash-lite-latest --checkpoint eval/results/support.jsonl
 python -m eval.real_eval data/cache/real_messages.txt --context --checkpoint eval/results/real.jsonl  # section 8
+python -m eval.summary_eval --checkpoint eval/results/summary.jsonl   # section 9
 python -m eval.real_eval data/cache/real_messages.txt --context --category short_reply --short-note v1 --checkpoint eval/results/ab.jsonl  # 8b
 python -m eval.run_eval --judge --skip-detection --ids frn-04,tech-08,tg-04,long-06 --checkpoint eval/results/dict.jsonl  # 8b
 ```

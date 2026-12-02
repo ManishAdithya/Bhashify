@@ -48,6 +48,7 @@ Measured on 140 held-out test sentences across 20 topics and 3 dialects. Details
 | Dialects (Andhra · Telangana · Rayalaseema) | **86% · 100% · 100%** with Gemini · 29% · 57% · 71% with GPT-OSS |
 | Telugu-script input | 100% (7/7) |
 | Still wrong with Gemini | 4 of 140: two near misses, two misread verbs (`pampava?` as "did you send" instead of "can you send") |
+| **Chat summaries** (15 drafted group chats, 43 must-have facts) | **43/43 facts kept, 0 wrong, 0 invented**, in two runs · corrected dates, "repu" → real dates, amounts and links exact |
 | **Hard chat messages** (typos, one-word replies, slang, sarcasm, mixed script) | **79–82/100**, up from 75 · short replies 13 → 14–18 of 20 · typos 9 → 12–14 of 20 · slang 14 → 17 with the slang dictionary |
 
 **What the evaluation found:**
@@ -127,7 +128,7 @@ Extension ──POST /api/translate/stream──▶ FastAPI
 
 ## Limitations
 
-- **Summaries aren't measured yet** the way translations are. They were checked by hand on sample chats; a labelled set of real group chats is on the roadmap.
+- **Summaries are measured on short, drafted chats** (15 chats of 6–10 messages, not yet reviewed by a native speaker). Real group chats are longer and messier, so the 100% there is an upper bound.
 - **WhatsApp Web can change its page structure** at any time, which would break reading messages. The extension relies on one stable attribute (`data-pre-plain-text`) and falls back where it can.
 - **Text only:** voice notes, images and stickers aren't summarized.
 - **97% is on clean, LLM-drafted test sentences.** Real chat is messier, so real-world accuracy will be lower; real messages from groups are the next thing to add to the test set.
@@ -212,7 +213,8 @@ The live site runs on [Vercel](https://vercel.com): import this repo, add `GROQ_
 ## Roadmap
 
 - [x] WhatsApp Web extension: summaries of any period, who said what, important details, translations
-- [ ] Measure summaries: a labelled set of real (consented) group chats, scored for missed and invented details
+- [x] Measure summaries: 15 drafted group chats with must-have facts, scored for kept, wrong and invented details (100% after an open-question rule)
+- [ ] Summaries on real (consented) and longer group chats
 - [x] Installable web app and demo video
 - [ ] Publish on the Chrome Web Store
 - [x] Test a Telugu-script pivot and adopt it (+3.5 points on the full test set; see eval/RESULTS.md)

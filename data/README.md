@@ -10,6 +10,7 @@ Hand-checked Telglish (romanized, code-mixed Telugu) → English pairs used to *
 | `negatives.jsonl` | 18 non-Telugu messages (Hindi, Tamil, Kannada, Malayalam, Bengali, Marathi, English). The detector must say "not Telugu" for these |
 | `kb/shopkart_help.jsonl` | 28 English help-centre articles for **ShopKart, a fictional shop**, used by the grounded support agent (see below) |
 | `support_questions.jsonl` | 65 Telglish customer questions for the support agent: 53 with the article(s) that answer them, 12 that no article answers |
+| `summary_chats.jsonl` | 15 drafted Telglish group chats for the summary test (`eval/summary_eval.py`): the messages, the facts a summary must contain, chatter to leave out, and what each chat tests. Not yet reviewed (`"reviewed": false`) |
 | `slang.jsonl` | Chat expressions ("sare le", "lite teesko") with possible meanings, tones and examples. Given to the model as a reference, never as word replacements. Only entries with `"reviewed": true` are used; the rest are drafts waiting for a native speaker (see `app/slang.py`) |
 | `cache/` | Downloaded Telugu-script samples and article embeddings (gitignored) |
 

@@ -56,6 +56,9 @@ links and names exactly as written.
 - "action_items": EVERYTHING the reader may need to do: payments, submissions, forms, \
 exams to prepare for, replies the group is waiting for, each with its deadline. Every \
 "deadline" or "request" in "important" that applies to the reader MUST also be an action item.
+- Open questions: when someone asks a person or the group something and nobody answers it \
+later in the chat, say so in that detail: "still unanswered" (e.g. "Sandeep asked Karthik for \
+an update on the bug; no reply yet"). A reader catching up needs to know what is still open.
 - "who_said_what": only people who said something important, at most 3 points each. \
 Leave out people who only chatted. Use sender names exactly as given.
 - Every "refs" entry must be a message id from the input.
