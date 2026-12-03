@@ -292,6 +292,30 @@ h2 .w { display: inline-block; opacity: 0; filter: blur(10px); transform: transl
 .final .btn::before { background: var(--lime-ink); }
 .final .btn:hover { color: var(--lime); }
 
+/* ---------- 05 FAQ: rows that open (no tilt: they are clicked) */
+.faq-item { --rx: 0deg !important; --ry: 0deg !important; }
+#faq.sec { padding-top: 110px; }
+.faq { max-width: 900px; margin: 0 auto; display: grid; gap: 12px; }
+.faq-item { padding: 0; }
+.faq-item summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 18px;
+  padding: 22px 26px; font: 600 clamp(18px, 2vw, 21px)/1.3 var(--sans); letter-spacing: -.02em; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary i { flex: none; position: relative; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--faint); transition: background .3s, border-color .3s, transform .4s cubic-bezier(.2,.9,.2,1); }
+.faq-item summary i::before, .faq-item summary i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; margin: -1px 0 0 -6px; background: var(--ink); border-radius: 2px; transition: transform .3s; }
+.faq-item summary i::after { transform: rotate(90deg); }
+.faq-item[open] summary i { background: var(--lime); border-color: var(--lime); transform: rotate(180deg); }
+.faq-item[open] summary i::before, .faq-item[open] summary i::after { background: var(--lime-ink); }
+.faq-item[open] summary i::after { transform: rotate(0deg); }
+.faq-item summary:hover i { border-color: var(--lime); }
+.faq-a { padding: 0 26px 24px; color: var(--dim); font-size: 16px; animation: faq-in .45s ease; }
+@keyframes faq-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.faq-a p { margin: 0 0 12px; max-width: 70ch; }
+.faq-a b { color: var(--ink); font-weight: 600; }
+.faq-points { margin: 4px 0 18px; padding: 0; list-style: none; counter-reset: fp; display: grid; gap: 12px; }
+.faq-points li { counter-increment: fp; position: relative; padding: 14px 18px 14px 58px; border: 1px solid var(--line); border-radius: 14px; max-width: 70ch; }
+.faq-points li::before { content: "0" counter(fp); position: absolute; left: 18px; top: 14px; font: 600 13px/1.6 var(--mono); color: var(--lime); }
+.faq-points b { display: block; margin-bottom: 2px; }
+
 /* outro */
 .outro { position: relative; margin-top: 160px; padding: 100px 0 40px; border-top: 1px solid var(--line); overflow: hidden; text-align: center; }
 .outro .huge { font: 800 clamp(80px, 17vw, 260px)/.9 var(--te); color: #000; -webkit-text-stroke: 4px #34332f; paint-order: stroke fill; white-space: nowrap; }
@@ -318,6 +342,9 @@ h2 .w { display: inline-block; opacity: 0; filter: blur(10px); transform: transl
   .jval.big { font-size: 17px; } .jval { font-size: 11px; }
   .install { padding-left: 76px; } .rail { left: 23px; } .istep .n { left: -76px; width: 48px; height: 48px; font-size: 18px; }
   .final { padding: 24px; }
+  #faq.sec { padding-top: 80px; }
+  .faq-item summary { padding: 18px; font-size: 17px; } .faq-a { padding: 0 18px 20px; font-size: 15px; }
+  .faq-points li { padding: 12px 14px 12px 46px; } .faq-points li::before { left: 14px; top: 12px; }
   .drow { grid-template-columns: 1fr; gap: 4px; }
   .field { font-size: 20px; }
 }

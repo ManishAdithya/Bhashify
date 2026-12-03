@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=32" />
+  <link rel="stylesheet" href="/static/style.css?v=34" />
   <!-- The opening animation plays once per visit, and never for people who prefer reduced motion. -->
   <script>try { if (sessionStorage.getItem("bh-intro") || matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("nointro"); else sessionStorage.setItem("bh-intro", "1"); } catch (e) {}</script>
   <!-- installable web app -->
@@ -31,7 +31,7 @@
 <nav><div class="wrap">
   <a class="logo" href="/" aria-label="Bhashify home"><b>అ</b>Bhashify</a>
   <div class="navright">
-    <div class="navlinks"><a href="#what">What it does</a><a href="#demo">Demo</a><a href="#accuracy">Accuracy</a><a href="#install">Install</a><a href="https://github.com/ManishAdithya/Bhashify" target="_blank" rel="noopener">GitHub</a></div>
+    <div class="navlinks"><a href="#what">What it does</a><a href="#demo">Demo</a><a href="#accuracy">Accuracy</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/ManishAdithya/Bhashify" target="_blank" rel="noopener">GitHub</a></div>
     <button id="install-app" class="app-btn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg>Install app</button>
   </div>
 </div>
@@ -219,6 +219,63 @@
       </div>
     </div>
     <div class="final"><b>Ready when your group is.</b><a class="btn" href="/download/bhashify-extension.zip">Download the extension <span class="arr">→</span></a></div>
+  </section>
+
+  <section class="sec" id="faq">
+    <div class="sec-head">
+      <p class="label"><b data-n="05">05</b><i></i><span>FAQ</span></p>
+      <h2>Questions, <em>answered.</em></h2>
+    </div>
+    <div class="faq">
+      <details class="faq-item tile" open>
+        <summary><span>Why Bhashify and not Google Translate?</span><i aria-hidden="true"></i></summary>
+        <div class="faq-a">
+          <p>Google Translate is good at translating one sentence. Bhashify is built for reading a Telugu group chat:</p>
+          <ol class="faq-points">
+            <li><b>It reads the chat, not one message.</b> "Sare" after "ippudu push cheyaku" (don't push now) means "Okay, I won't push it now"; on its own it's just "Okay". Bhashify sends the earlier messages along, so short replies keep their meaning.</li>
+            <li><b>It summarizes the whole group.</b> Pick the hours you missed and get what was decided, the plans and the questions still unanswered, in English, each linked back to the original message.</li>
+            <li><b>It works inside WhatsApp Web.</b> Translate a message where it is, without copying each one into another tab.</li>
+            <li><b>It's tuned for how people actually text.</b> Typos and shortened words ("ostna 2 min aguu"), one-word replies, sarcasm, Andhra, Telangana and Rayalaseema dialect, and a reviewed slang dictionary.</li>
+          </ol>
+          <p class="faq-note">For one clear sentence, Google Translate with Telugu selected does a good job too. How Bhashify is tested, and every result, is on <a href="https://github.com/ManishAdithya/Bhashify/blob/main/eval/RESULTS.md" target="_blank" rel="noopener">GitHub</a>.</p>
+        </div>
+      </details>
+
+      <details class="faq-item tile">
+        <summary><span>Does Bhashify store my messages?</span><i aria-hidden="true"></i></summary>
+        <div class="faq-a"><p>No. Nothing is read until you click <b>Summarize</b> or <b>Translate</b>, and then only the open chat and the period you picked. The messages go to the Bhashify server and its AI provider (Google Gemini, or Groq as a backup) to make the summary, and are not saved or logged. Members' names are sent so the summary can say who said what; if your group would mind, don't use it there.</p></div>
+      </details>
+
+      <details class="faq-item tile">
+        <summary><span>What kind of Telugu does it understand?</span><i aria-hidden="true"></i></summary>
+        <div class="faq-a"><p>Telugu typed in English letters ("repu class unda?"), Telugu script, and both mixed with English, the way people actually text. It's tested on Andhra, Telangana and Rayalaseema dialect, shortened words ("rpu", "pmpu") and common slang from a reviewed dictionary ("sare le", "lite teesko", "lolli").</p></div>
+      </details>
+
+      <details class="faq-item tile">
+        <summary><span>How accurate is it? Can it be wrong?</span><i aria-hidden="true"></i></summary>
+        <div class="faq-a"><p>About <b>97%</b> of everyday messages are translated with the right meaning, and <b>77–82%</b> of deliberately hard ones (typos, one-word replies, slang, sarcasm). Summaries kept 40 of 41 must-have facts in our tests, with nothing invented. It can still be wrong, so check the original message before acting on anything important: every summary links back to it.</p></div>
+      </details>
+
+      <details class="faq-item tile">
+        <summary><span>Does it work on my phone?</span><i aria-hidden="true"></i></summary>
+        <div class="faq-a"><p>The extension works on a computer, in Chrome, Edge or Brave with WhatsApp Web, because phones can't run browser extensions. This website works on any phone.</p></div>
+      </details>
+
+      <details class="faq-item tile">
+        <summary><span>Is it free?</span><i aria-hidden="true"></i></summary>
+        <div class="faq-a"><p>Yes. It runs on free AI tiers, so there's a daily limit per person. On a very busy day it switches to a backup model, which is a little less accurate, instead of stopping.</p></div>
+      </details>
+
+      <details class="faq-item tile">
+        <summary><span>Why isn't it on the Chrome Web Store?</span><i aria-hidden="true"></i></summary>
+        <div class="faq-a"><p>Not yet. Until then you load it yourself, which takes about two minutes: see <a href="#install">Install</a> above.</p></div>
+      </details>
+
+      <details class="faq-item tile">
+        <summary><span>Is it open source?</span><i aria-hidden="true"></i></summary>
+        <div class="faq-a"><p>Yes: the code, the test sets and every evaluation are on <a href="https://github.com/ManishAdithya/Bhashify" target="_blank" rel="noopener">GitHub</a>.</p></div>
+      </details>
+    </div>
   </section>
 
   <footer class="outro">
