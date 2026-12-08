@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bhashify · promo video</title>
+<!-- A 64-second promo video as a web page. Every frame is a pure function of time:
+     renderAt(t) draws the frame at t seconds, so render.py can screenshot any frame exactly.
+     Open it in a browser to watch a live preview (click to restart). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --o: #ff7a2f; --oi: #140600; --ink: #f2f0e9; --dim: #8a8880; --faint: #3a3936; --line: #1d1d1b;
+          --sans: "Inter Tight", system-ui, sans-serif; --serif: "Instrument Serif", Georgia, serif;
+          --mono: "JetBrains Mono", ui-monospace, monospace; --te: "Noto Sans Telugu", "Nirmala UI", sans-serif;
+          --emoji: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji"; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #000; color: var(--ink);
+           font-family: var(--sans), var(--te), var(--emoji); transform-origin: 0 0; }
+  .scene, .layer { position: absolute; inset: 0; }
+  .scene { display: none; }
+  .abs { position: absolute; }
+  .te { font-family: var(--te), var(--sans); }
+  .mono { font-family: var(--mono), var(--te), var(--emoji); }
+  .serif { font-family: var(--serif), var(--te), var(--emoji); }
+  em { font-style: italic; }
+
+  /* overlays */
+  #grain { position: absolute; inset: -128px; pointer-events: none; opacity: .075; mix-blend-mode: screen; z-index: 50; }
+  #vignette { position: absolute; inset: 0; pointer-events: none; z-index: 49;
+              background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+  #flash { position: absolute; inset: 0; z-index: 60; pointer-events: none; opacity: 0; }
+  #wipe { position: absolute; inset: 0; z-index: 58; background: var(--o); pointer-events: none; clip-path: circle(0px at 50% 50%); }
+  #hud { position: absolute; inset: 0; z-index: 55; pointer-events: none; font: 500 17px var(--mono); color: var(--dim); letter-spacing: .14em; }
+  #hud .tl, #hud .tr { background: rgba(6,6,5,.72); padding: 9px 16px; border-radius: 12px; box-shadow: 0 0 0 1px rgba(242,240,233,.06); }
+  #hud .tl { position: absolute; left: 44px; top: 36px; display: flex; align-items: center; gap: 14px; }
+  #hud .tile { width: 30px; height: 30px; border-radius: 8px; background: var(--o); color: var(--oi); display: grid; place-items: center; font: 800 18px var(--te); letter-spacing: 0; }
+  #hud .tl b { color: var(--ink); font-weight: 700; }
+  #hud .tl i { font-style: normal; color: var(--o); }
+  #hud .tr { position: absolute; right: 44px; top: 38px; display: flex; gap: 16px; align-items: center; }
+  #hud .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--o); }
+  #hud .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--o); }
+  #hud .corner { position: absolute; width: 26px; height: 26px; border-color: rgba(242,240,233,.35); border-style: solid; border-width: 0; }
+
+  /* scene 1: the unread pile */
+  .count { left: 0; right: 0; top: 330px; text-align: center; font: 900 300px/1 var(--sans); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+  .countlbl { left: 0; right: 0; top: 655px; text-align: center; font: 500 26px var(--mono); color: var(--dim); letter-spacing: .3em; }
+  .bub { padding: 14px 20px 16px; border-radius: 16px; background: #202c33; color: #e9edef; font: 400 27px/1.3 "Segoe UI", var(--sans), var(--emoji);
+         max-width: 560px; box-shadow: 0 18px 40px rgba(0,0,0,.5); white-space: nowrap; }
+  .bub b { display: block; font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+  .bub.out { background: #005c4b; }
+  .s1cap { left: 0; right: 0; top: 120px; text-align: center; font: 500 26px var(--mono); color: var(--dim); }
+
+  /* scene 2: kinetic words */
+  .kw { left: 0; right: 0; top: 0; bottom: 0; display: grid; place-items: center; }
+  .kw span { font-size: 230px; line-height: 1; white-space: nowrap; }
+  .kwcap { left: 0; right: 0; top: 760px; text-align: center; font: 500 34px var(--mono); letter-spacing: .04em; }
+  .st { left: 150px; font: 800 118px/1.05 var(--sans); letter-spacing: -.045em; white-space: nowrap; }
+  .st.o { color: var(--o); font: italic 400 138px/1 var(--serif); letter-spacing: -.01em; }
+  .mask { overflow: hidden; padding-bottom: .12em; }
+
+  /* scene 3: brand */
+  .rain { font: 700 52px var(--te); color: var(--o); }
+  .hero { font: 800 230px/1 var(--te); color: var(--o); left: 0; top: 0; transform-origin: 50% 50%; }
+  .ltile { border-radius: 64px; background: var(--o); }
+  .word { font: 800 200px/1 var(--sans); letter-spacing: -.06em; white-space: nowrap; display: flex; }
+  .word span { display: inline-block; }
+  .tag { left: 0; right: 0; text-align: center; font: 600 70px var(--sans); letter-spacing: -.035em; white-space: nowrap; }
+  .tag em { font: italic 400 84px var(--serif); color: var(--o); letter-spacing: -.01em; }
+  .tag span { display: inline-block; }
+
+  /* scene 4: WhatsApp Web + side panel */
+  .cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .browser { left: 120px; top: 80px; width: 1680px; height: 920px; border-radius: 22px; overflow: hidden; background: #0b141a;
+             box-shadow: 0 60px 140px rgba(0,0,0,.8), 0 0 0 1px #2a2a28; display: flex; flex-direction: column; }
+  .bbar { height: 50px; flex: none; background: #1a1a19; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-bottom: 1px solid #262624; }
+  .bbar i { width: 14px; height: 14px; border-radius: 50%; background: #3a3a38; }
+  .bbar .url { margin-left: 26px; flex: 0 0 520px; height: 32px; border-radius: 10px; background: #262624; color: #a9a7a0; font: 500 16px var(--mono); display: flex; align-items: center; padding: 0 16px; gap: 10px; }
+  .bbar .ext { margin-left: auto; width: 32px; height: 32px; border-radius: 9px; background: var(--o); color: var(--oi); display: grid; place-items: center; font: 800 18px var(--te); }
+  .bbody { flex: 1; display: flex; min-height: 0; }
+  .clist { width: 380px; flex: none; background: #111b21; border-right: 1px solid #222d34; }
+  .clist .hd { height: 64px; padding: 0 22px; display: flex; align-items: center; font: 700 22px "Segoe UI", var(--sans); color: #e9edef; }
+  .crow { height: 82px; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-bottom: 1px solid #1c272d; font-family: "Segoe UI", var(--sans), var(--emoji); }
+  .crow.on { background: #2a3942; }
+  .av { width: 50px; height: 50px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 700 21px var(--sans); color: #0b141a; }
+  .crow .tx { flex: 1; min-width: 0; }
+  .crow b { display: flex; justify-content: space-between; font-size: 18px; font-weight: 500; color: #e9edef; }
+  .crow b small { font-size: 13px; color: #8696a0; font-weight: 400; }
+  .crow .on small { color: #25d366; }
+  .crow p { margin: 3px 0 0; font-size: 15.5px; color: #8696a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; justify-content: space-between; }
+  .crow p u { text-decoration: none; background: #25d366; color: #0b141a; border-radius: 12px; padding: 0 8px; font-size: 13px; font-weight: 700; }
+  .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .chat .hd { height: 72px; flex: none; background: #202c33; display: flex; align-items: center; gap: 14px; padding: 0 20px; font-family: "Segoe UI", var(--sans); }
+  .chat .hd b { display: block; font-size: 19px; font-weight: 600; }
+  .chat .hd small { color: #8696a0; font-size: 14px; }
+  .pane { flex: 1; overflow: hidden; position: relative; background-color: #0b141a;
+          background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1.4px); background-size: 22px 22px; }
+  .msgs { position: absolute; left: 6%; right: 6%; top: 0; }
+  .msg { display: flex; margin: 5px 0; }
+  .msg .b { max-width: 74%; padding: 8px 12px 10px; border-radius: 10px; background: #202c33; font: 400 19px/1.38 "Segoe UI", var(--sans), var(--emoji); color: #e9edef; }
+  .msg .b b { display: block; font-size: 15.5px; font-weight: 600; margin-bottom: 1px; }
+  .msg .b small { float: right; margin: 8px 0 -4px 12px; font-size: 13px; color: #8696a0; }
+  .msg.hl .b { box-shadow: 0 0 0 2px var(--o), 0 0 30px rgba(255,122,47,.35); }
+  .day { text-align: center; margin: 14px 0; }
+  .day span { display: inline-block; padding: 6px 14px; border-radius: 8px; background: #182229; color: #8696a0; font: 14px "Segoe UI", var(--sans); }
+  .compose { height: 66px; flex: none; background: #202c33; display: flex; align-items: center; padding: 0 20px; }
+  .compose div { flex: 1; height: 44px; border-radius: 10px; background: #2a3942; color: #8696a0; display: flex; align-items: center; padding: 0 16px; font: 16px "Segoe UI", var(--sans); }
+  .panel { width: 0; flex: none; overflow: hidden; background: #0a0a09; border-left: 1px solid #262624; position: relative; }
+  .pin { position: absolute; left: 0; top: 0; bottom: 0; width: 480px; }
+  .ph { position: relative; z-index: 2; background: #0a0a09; height: 72px; display: flex; align-items: center; gap: 12px; padding: 0 26px; border-bottom: 1px solid #1d1d1b; }
+  .ph .t { width: 36px; height: 36px; border-radius: 10px; background: var(--o); color: var(--oi); display: grid; place-items: center; font: 800 21px var(--te); }
+  .ph b { font: 800 22px var(--sans); letter-spacing: -.03em; }
+  .tabs { position: relative; z-index: 2; background: #0a0a09; display: flex; gap: 26px; padding: 0 26px; height: 54px; align-items: flex-end; border-bottom: 1px solid #1d1d1b; font: 600 16px var(--sans); color: var(--dim); }
+  .tabs span { padding-bottom: 14px; }
+  .tabs .on { color: var(--ink); box-shadow: inset 0 -3px 0 var(--o); }
+  .pbody { position: absolute; left: 0; right: 0; top: 128px; bottom: 0; overflow: hidden; padding: 22px 26px; }
+  .lbl { font: 500 13px var(--mono); letter-spacing: .16em; color: var(--dim); margin: 0 0 8px; }
+  .chatname { font: 700 21px var(--sans); margin-bottom: 20px; }
+  .chips { display: flex; gap: 8px; margin-bottom: 22px; }
+  .chips span { padding: 8px 13px; border-radius: 999px; border: 1px solid #2a2a28; font: 500 14.5px var(--sans); color: var(--dim); }
+  .chips .on { background: var(--ink); color: #000; border-color: var(--ink); }
+  .go { position: relative; height: 58px; border-radius: 14px; background: var(--o); color: var(--oi); display: grid; place-items: center; font: 800 19px var(--sans); overflow: hidden; }
+  .go .rip { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.55); transform: scale(0); }
+  .prog { height: 4px; border-radius: 4px; background: #1d1d1b; margin-top: 12px; overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--o), #ffd0b0, var(--o)); }
+  .res { margin-top: 24px; }
+  .ov { font: 400 17px/1.5 var(--sans); color: #c9c7c0; margin-bottom: 22px; min-height: 154px; }
+  .card { border: 1px solid #262624; border-left: 4px solid var(--o); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: #111110; }
+  .card .k { display: inline-block; font: 700 11px var(--mono); letter-spacing: .14em; padding: 3px 8px; border-radius: 6px; background: rgba(255,122,47,.14); color: var(--o); margin-bottom: 6px; }
+  .card p { margin: 0; font: 500 16.5px/1.4 var(--sans); }
+  .card small { display: block; margin-top: 6px; font: 400 13px var(--mono); color: var(--dim); }
+  .todo { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; font: 500 16.5px/1.4 var(--sans); }
+  .todo .bx { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid #3a3936; display: grid; place-items: center; margin-top: 1px; }
+  .todo .bx svg { width: 15px; height: 15px; }
+  .cursor { left: 0; top: 0; width: 44px; height: 44px; z-index: 5; filter: drop-shadow(0 6px 12px rgba(0,0,0,.6)); }
+  .lower { left: 0; right: 0; bottom: 0; height: 420px; background: linear-gradient(transparent, rgba(0,0,0,.92) 55%); }
+  .lowtx { left: 120px; font: 800 104px/1 var(--sans); letter-spacing: -.05em; white-space: nowrap; }
+  .lowtx.o { color: var(--o); font: italic 400 122px/1 var(--serif); letter-spacing: -.01em; }
+
+  /* scene 5: translate pipeline */
+  .s5t { left: 0; right: 0; top: 150px; text-align: center; font: 800 86px/1 var(--sans); letter-spacing: -.05em; }
+  .s5t em { font: italic 400 100px var(--serif); color: var(--o); letter-spacing: -.01em; }
+  .tcard { width: 520px; height: 330px; top: 360px; border-radius: 28px; border: 1px solid #2a2a28; background: #0d0d0c; padding: 30px 32px; overflow: hidden; }
+  .tcard .l { font: 500 16px var(--mono); letter-spacing: .2em; color: var(--dim); margin-bottom: 18px; display: flex; justify-content: space-between; }
+  .tcard .l i { font-style: normal; color: var(--o); }
+  .tcard .x { font: 500 31px/1.38 var(--sans), var(--te), var(--emoji); }
+  .tcard.te .x { font: 600 29px/1.55 var(--te), var(--emoji); }
+  .tcard.en { border-color: rgba(255,122,47,.6); box-shadow: 0 0 60px rgba(255,122,47,.12); }
+  .caret { display: inline-block; width: 3px; height: 1em; background: var(--o); vertical-align: -.12em; margin-left: 3px; }
+  .chip { padding: 12px 22px; border-radius: 999px; border: 1px solid #2a2a28; font: 500 21px var(--mono); color: var(--ink); white-space: nowrap; background: #0d0d0c; }
+  .chip b { color: var(--o); font-weight: 700; }
+  svg.lines { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+
+  /* scene 6: context */
+  .half { top: 0; bottom: 0; width: 960px; }
+  .hh { top: 150px; font: 500 20px var(--mono); letter-spacing: .22em; }
+  .cb { padding: 18px 24px 20px; border-radius: 18px; background: #202c33; font: 400 38px/1.3 "Segoe UI", var(--sans); color: #e9edef; white-space: nowrap; }
+  .cb b { display: block; font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .cb.out { background: #005c4b; }
+  .ores { min-width: 560px; border-radius: 22px; padding: 24px 30px; border: 1px solid #2a2a28; background: #0d0d0c; font: 600 44px/1.25 var(--sans); white-space: nowrap; }
+  .ores small { display: block; font: 500 17px var(--mono); letter-spacing: .18em; color: var(--dim); margin-bottom: 10px; }
+  .ores.good { border-color: var(--o); box-shadow: 0 0 80px rgba(255,122,47,.22); }
+  .big2 { left: 0; right: 0; text-align: center; font: 900 150px/1 var(--sans); letter-spacing: -.06em; white-space: nowrap; }
+  .big2.o { color: var(--o); font: italic 400 170px/1 var(--serif); letter-spacing: -.01em; }
+
+  /* scene 7: numbers */
+  .s7t { left: 0; right: 0; top: 120px; text-align: center; font: 800 92px/1 var(--sans); letter-spacing: -.05em; }
+  .s7t em { font: italic 400 108px var(--serif); color: var(--o); letter-spacing: -.01em; }
+  .stat { width: 520px; top: 300px; text-align: center; }
+  .stat svg { width: 380px; height: 380px; display: block; margin: 0 auto; }
+  .stat .n { position: absolute; left: 0; right: 0; top: 120px; font: 900 128px/1 var(--sans); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+  .stat .n small { font-size: .45em; color: var(--dim); letter-spacing: -.02em; }
+  .stat p { margin: 26px 0 0; font: 500 27px/1.35 var(--sans); color: #cfcdc6; }
+  .stat p b { color: var(--ink); }
+  .foot { left: 0; right: 0; top: 940px; text-align: center; font: 500 20px var(--mono); color: var(--dim); letter-spacing: .08em; }
+  .dchip { padding: 22px 40px; border-radius: 999px; border: 2px solid #2a2a28; background: #0d0d0c; font: 700 54px var(--sans); white-space: nowrap; letter-spacing: -.03em; }
+  .dchip.o { background: var(--o); border-color: var(--o); color: var(--oi); }
+  .dchip.te { font-family: var(--te); }
+
+  /* scene 8: quick cuts */
+  .qc { display: grid; place-items: center; align-content: center; text-align: center; }
+  .qc h1 { margin: 0; font: 900 250px/.9 var(--sans); letter-spacing: -.07em; white-space: nowrap; }
+  .qc p { margin: 34px 0 0; font: 500 38px var(--mono); letter-spacing: .02em; }
+  .slice { left: 0; width: 1920px; }
+
+  /* scene 9: end card */
+  .pill { padding: 16px 30px; border-radius: 999px; border: 1px solid #3a3936; font: 600 30px var(--sans); color: var(--ink); white-space: nowrap; }
+  .url { font: 700 64px var(--mono); color: var(--o); letter-spacing: -.01em; white-space: nowrap; }
+  .uline { height: 4px; background: var(--o); border-radius: 4px; }
+  .gh { font: 500 24px var(--mono); color: var(--dim); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="scene" id="s1"></div>
+  <div class="scene" id="s2"></div>
+  <div class="scene" id="s3"></div>
+  <div class="scene" id="s4"></div>
+  <div class="scene" id="s5"></div>
+  <div class="scene" id="s6"></div>
+  <div class="scene" id="s7"></div>
+  <div class="scene" id="s8"></div>
+  <div class="scene" id="s9"></div>
+  <div id="hud">
+    <div class="tl"><span class="tile">అ</span><b>BHASHIFY</b><span>/</span><i id="sec"></i></div>
+    <div class="tr"><span class="dot" id="recdot"></span><span id="tc"></span></div>
+    <div class="bar" id="pbar"></div>
+  </div>
+  <div id="vignette"></div>
+  <canvas id="grain" width="2176" height="1336"></canvas>
+  <div id="wipe"></div>
+  <div id="flash"></div>
+</div>
+<script>
+"use strict";
+const DUR = 64, FPS = 30;
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, x) => a + (b - a) * x;
+const E = {
+  out: x => 1 - Math.pow(1 - x, 3),
+  out5: x => 1 - Math.pow(1 - x, 5),
+  inn: x => x * x * x,
+  inOut: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+  expo: x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x),
+  expoIn: x => x <= 0 ? 0 : Math.pow(2, 10 * x - 10),
+  back: x => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
+  bounce: x => { const n = 7.5625, d = 2.75;
+    if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + .75;
+    if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + .9375; return n * (x -= 2.625 / d) * x + .984375; },
+};
+const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const chars = s => Array.from(s);
+const typed = (s, p) => { const c = chars(s); return c.slice(0, Math.round(c.length * clamp(p))).join(""); };
+const TE_POOL = chars("అఆఇఈఉఊఎఏఐఒఓఔకఖగఘచఛజఝటఠడఢణతథదధనపఫబభమయరలవశషసహళ");
+const LA_POOL = chars("abcdefghijklmnopqrstuvwxyz#%&@$*+=?");
+// Text that resolves from random glyphs into `s`, left to right, as p goes 0 -> 1.
+function scramble(s, p, t, pool = TE_POOL, keepSpaces = true) {
+  const c = chars(s), n = c.length, k = Math.floor(t * FPS / 2);
+  return c.map((ch, i) => {
+    if (keepSpaces && ch === " ") return " ";
+    const th = i / n * .85;
+    if (p >= th + .15) return ch;
+    if (p < th - .05) return "";
+    return pool[Math.floor(hash(i, k) * pool.length)];
+  }).join("");
+}
+function mk(html) { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
+function add(parent, html) { const e = mk(html); parent.appendChild(e); return e; }
+function css(e, o) { for (const k in o) e.style[k] = o[k]; }
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+// opacity/transform shorthand
+function fx(e, { o = 1, x = 0, y = 0, s = 1, r = 0, b = 0, sx, sy } = {}) {
+  e.style.opacity = o;
+  e.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${sx ?? s},${sy ?? s})`;
+  e.style.filter = b > .05 ? `blur(${b}px)` : "none";
+}
+const ORANGE = "#ff7a2f";
+const CHECK = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="#140600" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ------------------------------------------------------------------ scenes */
+const scenes = [];
+function scene(id, t0, t1, build, render) { const root = document.getElementById(id); const sc = { id, t0, t1, root, render }; build(root, sc); scenes.push(sc); return sc; }
+
+/* 1 — 0..6 s: the unread pile */
+const S1MSG = [["Ramya (CR)", "#ffb547", "guys important: mid exam monday ki postpone ayindi"], ["Sai Teja", "#53bdeb", "hahaha thank god 😂😂"],
+  ["Harika", "#ff8fab", "evaraina signals notes pampandi plz"], ["Vamsi", "#7ee787", "drive lo pettanu, link ⤵"],
+  ["Karthik", "#c297ff", "monday ae time ki? same 10am aa?"], ["Ramya (CR)", "#ffb547", "avunu 10 ki, kani room change - B block 204"],
+  ["Vamsi", "#7ee787", "lunch ki evaru vastunnaru canteen"], ["Sai Teja", "#53bdeb", "nenu osta bey, biryani undi anta 🤤"],
+  ["Ramya (CR)", "#ffb547", "industrial visit ki 750, 5 lopu gpay cheyyandi"], ["Harika", "#ff8fab", "nenu pay chesa ✅"],
+  ["Karthik", "#c297ff", "exp 6 graph evaraina share cheyyara"], ["Sai Teja", "#53bdeb", "repu holiday laga feel avutundi 😎"],
+  ["Vamsi", "#7ee787", "sare le"], ["Karthik", "#c297ff", "ostna 2 min aguu"], ["Harika", "#ff8fab", "em ledu"],
+  ["Sai Teja", "#53bdeb", "movie ki veldama??"], ["Ramya (CR)", "#ffb547", "list lo name ivvandi"], ["Vamsi", "#7ee787", "asal kirrak 🔥"]];
+const S1POS = [[150, 150], [1290, 120], [120, 830], [1360, 860], [70, 470], [1330, 470], [800, 40], [690, 900], [1240, 300],
+  [180, 300], [1180, 690], [160, 650], [1560, 640], [770, 220], [1010, 840], [440, 960], [1420, 980], [470, 120]];
+scene("s1", 0, 6.05, root => {
+  root.s1 = {
+    cap: add(root, `<div class="abs s1cap"></div>`),
+    bubs: S1MSG.map(([w, c, t], i) => add(root, `<div class="abs bub"><b style="color:${c}">${w}</b>${esc(t)}</div>`)),
+    count: add(root, `<div class="abs count">0</div>`),
+    lbl: add(root, `<div class="abs countlbl">UNREAD · ECE-A 2ND YEAR</div>`),
+  };
+  root.s1.bubs.forEach((b, i) => css(b, { left: S1POS[i][0] + "px", top: S1POS[i][1] + "px" }));
+}, (t, root) => {
+  const s = root.s1;
+  s.cap.textContent = typed("> 11:47 pm. you open the class group.", P(t, .1, 1.4)) + (t < 2.6 && Math.floor(t * 2.5) % 2 ? "▌" : "");
+  fx(s.cap, { o: 1 - P(t, 2.4, 2.9) });
+  const n = Math.round(247 * E.inn(P(t, .5, 5.0)));
+  s.count.textContent = n;
+  const kick = Math.max(0, 1 - ((t * 2) % 1) * 3) * P(t, .5, 5);
+  fx(s.count, { o: P(t, .3, .7), s: 1 + kick * .04, y: -10 * kick });
+  s.count.style.color = t > 4.6 ? ORANGE : "";
+  fx(s.lbl, { o: P(t, .6, 1.1) });
+  s.bubs.forEach((b, i) => {
+    const ti = .5 + i * .25, p = P(t, ti, ti + .32);
+    const rot = (hash(i, 3) - .5) * 10;
+    fx(b, { o: p > 0 ? 1 : 0, s: p > 0 ? .4 + .6 * E.back(p) : 0, r: rot * (1 - E.out(p)) + rot * .3, y: -(t - ti) * 14, x: (hash(i, 9) - .5) * (t - ti) * 10 });
+  });
+  // exit: everything rushes at the camera
+  const ex = E.expoIn(P(t, 5.45, 6.0));
+  fx(root, { s: 1 + ex * 2.6, b: ex * 18, o: 1 - P(t, 5.85, 6.0) });
+});
+
+/* 2 — 6..12 s: what Telglish looks like */
+const S2W = [["sare.", "serif", "okay.  (or not okay.)"], ["em ledu.", "sans", "nothing.  (or everything.)"], ["ostna 2 min aguu", "mono", "i'm coming, wait 2 minutes"],
+  ["lite teesko", "sans", "chill, let it go"], ["asal kirrak", "serif", "absolutely awesome"], ["sare le", "mono", "fine, whatever"]];
+const S2S = ["Telugu,", "typed in English letters,", "shortened, slangy, sarcastic."];
+scene("s2", 6, 12.05, root => {
+  root.s2 = {
+    bg: add(root, `<div class="layer"></div>`),
+    words: S2W.map(([w, f]) => add(root, `<div class="abs kw"><span class="${f}" style="${f === "sans" ? "font-weight:900;letter-spacing:-.06em" : f === "serif" ? "font-style:italic;font-size:270px" : "font-weight:700;letter-spacing:-.04em;font-size:190px"}">${w}</span></div>`)),
+    caps: S2W.map(([, , c]) => add(root, `<div class="abs kwcap">${c}</div>`)),
+    lines: S2S.map((l, i) => add(root, `<div class="abs st mask" style="top:${250 + i * 135}px"><div>${l}</div></div>`)),
+    last: add(root, `<div class="abs st o" style="top:690px">good luck translating that.</div>`),
+  };
+}, (t, root) => {
+  const s = root.s2, lt = t - 6;
+  const wi = Math.floor(lt / .5);
+  const inv = wi < 6 && wi % 2 === 1;
+  s.bg.style.background = inv ? ORANGE : "#000";
+  s.words.forEach((w, i) => {
+    const a = i * .5, p = P(lt, a, a + .14), on = lt >= a && lt < a + .5;
+    const g = on && lt - a < .09;
+    fx(w, { o: on ? 1 : 0, s: on ? 1.5 - .5 * E.out5(p) + (lt - a) * .06 : 1, b: on ? (1 - p) * 14 : 0, x: g ? (hash(i, Math.floor(t * 60)) - .5) * 40 : 0 });
+    const sp = w.firstChild;
+    sp.style.color = inv && on ? "#140600" : (i === 4 ? ORANGE : "");
+    sp.style.textShadow = g ? "-10px 0 #ff2a6d, 10px 0 #00e5ff" : "none";
+    const c = s.caps[i];
+    fx(c, { o: on ? P(lt, a + .08, a + .2) : 0, y: on ? 14 * (1 - E.out(P(lt, a + .08, a + .3))) : 0 });
+    c.style.color = inv && on ? "#140600" : "var(--dim)";
+  });
+  // the statement
+  const sc = P(lt, 4.9, 5.7);
+  s.lines.forEach((l, i) => {
+    const a = 3.05 + i * .42, p = E.out5(P(lt, a, a + .5));
+    fx(l.firstChild, { y: (1 - p) * 140, o: lt >= a ? 1 : 0 });
+    l.firstChild.textContent = sc > 0 ? scramble(S2S[i], 1 - sc, t, LA_POOL.concat(TE_POOL)) : S2S[i];
+  });
+  const lp = E.out5(P(lt, 4.35, 4.8));
+  fx(s.last, { o: lt >= 4.35 ? 1 : 0, x: (1 - lp) * -80, b: (1 - lp) * 10 });
+  s.last.textContent = sc > 0 ? scramble("good luck translating that.", 1 - sc, t, LA_POOL.concat(TE_POOL)) : "good luck translating that.";
+  const ex = P(t, 11.75, 12);
+  fx(root, { o: 1 - ex, sx: 1 + ex * .3, sy: 1 - ex * .9 });
+});
+
+/* 3 — 12..18 s: the logo */
+const RAIN = Array.from({ length: 64 }, (_, i) => ({ ch: TE_POOL[Math.floor(hash(i, 1) * TE_POOL.length)], x: 40 + hash(i, 2) * 1840, d: 12 + hash(i, 3) * 1.8, v: 520 + hash(i, 4) * 520, sz: .6 + hash(i, 5) * .9 }));
+const WORD = "Bhashify";
+scene("s3", 12, 18.6, root => {
+  root.s3 = {
+    rain: RAIN.map(r => add(root, `<div class="abs rain" style="left:${r.x}px;top:0;font-size:${Math.round(52 * r.sz)}px">${r.ch}</div>`)),
+    tile: add(root, `<div class="abs ltile" style="left:0;top:0;width:250px;height:250px"></div>`),
+    hero: add(root, `<div class="abs hero">అ</div>`),
+    word: add(root, `<div class="abs word" style="top:440px">${chars(WORD).map(c => `<span>${c}</span>`).join("")}</div>`),
+    tag: add(root, `<div class="abs tag" style="top:730px"><span>Your</span> <span>Telugu</span> <span>group,</span> <span>finally</span> <em><span>in</span> <span>English.</span></em></div>`),
+  };
+}, (t, root) => {
+  const s = root.s3;
+  s.rain.forEach((e, i) => {
+    const r = RAIN[i], y = -120 + (t - r.d) * r.v;
+    fx(e, { o: t < r.d ? 0 : .55 * (1 - P(t, 14.0, 14.6)), y });
+  });
+  // the hero letter: falls, bounces, glows
+  const hw = 230, cx = 960, cy = 540;
+  const fall = E.bounce(P(t, 13.15, 14.25));
+  const moveL = E.inOut(P(t, 15.35, 16.0));
+  const groupW = 250 + 50 + s.word.offsetWidth, gx = cx - groupW / 2 + 125;
+  const hx = lerp(cx, gx, moveL), hy = lerp(-260, cy, fall);
+  const glow = Math.sin(clamp(P(t, 14.2, 15.4)) * Math.PI);
+  s.hero.style.textShadow = `0 0 ${20 + glow * 90}px rgba(255,122,47,${.35 + glow * .6}), 0 0 ${glow * 200}px rgba(255,122,47,${glow * .5})`;
+  const tileP = E.back(P(t, 14.85, 15.35));
+  s.hero.style.color = t > 15.0 ? "#140600" : ORANGE;
+  s.hero.style.textShadow = t > 15.0 ? "none" : s.hero.style.textShadow;
+  const hs = t < 15 ? 1 + glow * .12 : .82;
+  css(s.hero, { left: (hx - hw / 2) + "px", top: (hy - 97) + "px", width: hw + "px", textAlign: "center" });
+  fx(s.hero, { o: t > 13.15 ? 1 : 0, s: hs });
+  css(s.tile, { left: (hx - 125) + "px", top: (cy - 125) + "px" });
+  fx(s.tile, { o: tileP > 0 ? 1 : 0, s: tileP, r: (1 - tileP) * -25 });
+  s.tile.style.boxShadow = `0 0 ${120 * glow}px rgba(255,122,47,.5)`;
+  // word
+  css(s.word, { left: (gx + 125 + 50) + "px", top: (cy - 108) + "px" });
+  [...s.word.children].forEach((c, i) => { const p = E.out5(P(t, 15.55 + i * .055, 15.95 + i * .055)); fx(c, { o: p, y: (1 - p) * 80, b: (1 - p) * 8 }); });
+  [...s.tag.querySelectorAll("span")].forEach((c, i) => { const p = E.out5(P(t, 16.25 + i * .09, 16.7 + i * .09)); fx(c, { o: p, y: (1 - p) * 40 }); });
+  // exit: dive into the tile
+  const z = E.expoIn(P(t, 17.35, 18.0));
+  root.style.transformOrigin = `${hx}px ${cy}px`;
+  fx(root, { s: 1 + z * 40, o: 1 });
+});
+
+/* 4 — 18..30 s: summarize a whole day */
+const CHAT = [["8:41 am", "Sai Teja", "#53bdeb", "good morning ra andariki ☀️"], ["8:55 am", "Harika", "#ff8fab", "evaraina signals notes pampandi plz, ninna class ki raledhu"],
+  ["9:02 am", "Vamsi", "#7ee787", "drive lo pettanu, link https://drive.example.com/ss-notes"],
+  ["9:30 am", "Ramya (CR)", "#ffb547", "guys important: repu jarigalsina mid exam monday ki postpone ayindi, HOD sir cheppaaru. syllabus same, units 1 to 3"],
+  ["9:31 am", "Sai Teja", "#53bdeb", "hahaha thank god 😂😂 ninna night antha chadivaa waste"], ["9:33 am", "Karthik", "#c297ff", "monday ae time ki? same 10am aa?"],
+  ["9:40 am", "Ramya (CR)", "#ffb547", "avunu 10 ki, kani room change - B block 204 lo"], ["11:15 am", "Vamsi", "#7ee787", "lunch ki evaru vastunnaru canteen"],
+  ["11:16 am", "Sai Teja", "#53bdeb", "nenu osta bey, biryani undi anta 🤤"], ["2:05 pm", "Ramya (CR)", "#ffb547", "industrial visit ki 750 rupees evening 5 lopu naku gpay cheyyandi, list lo name ivvali"],
+  ["2:20 pm", "Harika", "#ff8fab", "nenu pay chesa ✅"], ["4:48 pm", "Karthik", "#c297ff", "lab record lo experiment 6 output graph evaraina share cheyyara"],
+  ["9:05 pm", "Sai Teja", "#53bdeb", "repu holiday laga feel avutundi 😎 movie ki veldama"]];
+const CLIST = [["ECE-A 2nd year", "Sai Teja: repu holiday laga feel…", "9:05 pm", "#53bdeb", "E", 13], ["Amma ❤️", "tinnava?", "8:30 pm", "#ff8fab", "A", 0],
+  ["Roommates 🏠", "current bill evaru kadataru", "7:12 pm", "#7ee787", "R", 4], ["Cricket gang 🏏", "sunday match fix ra", "6:40 pm", "#ffb547", "C", 0],
+  ["Project team", "ppt ready na?", "5:02 pm", "#c297ff", "P", 2], ["Nanna", "call me when free", "1:15 pm", "#9ad0ff", "N", 0], ["Placement cell", "drive on 3 Dec, register", "Yesterday", "#ffd166", "P", 0]];
+const OVERVIEW = "The chat covered morning greetings, sharing notes for signals, and important announcements about the midterm exam postponement to Monday. There were also discussions regarding lunch plans, an industrial visit fee collection, and lab record graphs.";
+const IMPORTANT = [["ANNOUNCEMENT", "Mid exam is postponed to Monday (30 Nov 2026), syllabus remains units 1 to 3 as per HOD.", "Ramya (CR) · Fri 09:30"],
+  ["ANNOUNCEMENT", "Mid exam on Monday (30 Nov 2026) will be at 10 AM in B block 204.", "Ramya (CR) · Fri 09:40"],
+  ["REQUEST", "Pay 750 rupees for the industrial visit via GPay by Friday 27 Nov 2026 5 PM to Ramya.", "Ramya (CR) · Fri 14:05"],
+  ["LINK", "Signals notes shared: drive.example.com/ss-notes", "Vamsi · Fri 09:02"]];
+const TODO = ["Prepare for the mid exam on Monday, 30 Nov 2026 at 10 AM in B block 204 (syllabus: units 1 to 3).",
+  "Pay 750 rupees for the industrial visit via GPay by Friday 27 Nov 2026, 5:00 PM.",
+  "Share or check experiment 6 output graph for the lab record if available."];
+const CURSOR_SVG = `<svg viewBox="0 0 24 24" width="44" height="44"><path d="M4 2.5l15.5 9.2-6.8 1.6 3.9 7.3-3 1.6-3.9-7.4-5 4.6z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+scene("s4", 17.95, 30.3, root => {
+  const cam = add(root, `<div class="cam"></div>`);
+  const br = add(cam, `<div class="abs browser">
+    <div class="bbar"><i></i><i></i><i></i><div class="url">🔒 web.whatsapp.com</div><div class="ext">అ</div></div>
+    <div class="bbody">
+      <div class="clist"><div class="hd">Chats</div>${CLIST.map(([n, m, tm, c, a, u], i) => `<div class="crow${i === 0 ? " on" : ""}"><span class="av" style="background:${c}">${a}</span><div class="tx"><b>${n}<small>${tm}</small></b><p><span>${esc(m)}</span>${u ? `<u>${u}</u>` : ""}</p></div></div>`).join("")}</div>
+      <div class="chat"><div class="hd"><span class="av" style="background:linear-gradient(135deg,#53bdeb,#2a8ac4);width:46px;height:46px">E</span><div><b>ECE-A 2nd year</b><small>Sai Teja, Harika, Vamsi, Ramya (CR), Karthik, You</small></div></div>
+        <div class="pane"><div class="msgs"><div class="day"><span>Friday, 27 November</span></div>${CHAT.map(([tm, w, c, x], i) => `<div class="msg" data-i="${i}"><div class="b"><b style="color:${c}">${w}</b>${esc(x)}<small>${tm}</small></div></div>`).join("")}</div></div>
+        <div class="compose"><div>Type a message</div></div></div>
+      <div class="panel"><div class="pin">
+        <div class="ph"><span class="t">అ</span><b>Bhashify</b></div>
+        <div class="tabs"><span class="on">Summary</span><span>Translate</span><span>About</span></div>
+        <div class="pbody"><div class="scroller">
+          <div class="lbl">CHAT</div><div class="chatname">ECE-A 2nd year</div>
+          <div class="lbl">PERIOD</div><div class="chips"><span>Last hour</span><span class="on">Today</span><span>Yesterday</span><span>Custom</span></div>
+          <div class="go"><span class="gl">Summarize in English</span><i class="rip"></i></div>
+          <div class="prog"><i></i></div>
+          <div class="res">
+            <div class="lbl">OVERVIEW</div><div class="ov"></div>
+            <div class="lbl imp">IMPORTANT</div>${IMPORTANT.map(([k, d, w]) => `<div class="card"><span class="k">${k}</span><p>${esc(d)}</p><small>${w}</small></div>`).join("")}
+            <div class="lbl tdl" style="margin-top:20px">TO DO</div>${TODO.map(x => `<div class="todo"><span class="bx"></span><span>${esc(x)}</span></div>`).join("")}
+          </div>
+        </div></div>
+      </div></div>
+    </div></div>`);
+  const cur = add(cam, `<div class="abs cursor">${CURSOR_SVG}</div>`);
+  const low = add(root, `<div class="abs lower"></div>`);
+  const l1 = add(root, `<div class="abs lowtx" style="top:780px">13 messages.</div>`);
+  const l2 = add(root, `<div class="abs lowtx o" style="top:880px;left:860px">3 things to do.</div>`);
+  root.s4 = { cam, br, cur, low, l1, l2, panel: $(".panel", br), msgs: $(".msgs", br), scroller: $(".scroller", br), go: $(".go", br), gl: $(".gl", br),
+    rip: $(".rip", br), prog: $(".prog i", br), ov: $(".ov", br), cards: [...br.querySelectorAll(".card")], todos: [...br.querySelectorAll(".todo")],
+    lbls: [...br.querySelectorAll(".res .lbl")], crow: $(".crow.on", br), hl: br.querySelector('.msg[data-i="3"]') };
+}, (t, root) => {
+  const s = root.s4;
+  // enter from the orange wipe
+  const ent = E.out5(P(t, 18.0, 18.9));
+  // chat scrolls to the latest message
+  const paneH = 920 - 50 - 72 - 66, msgsH = s.msgs.offsetHeight;
+  s.msgs.style.transform = `translateY(${lerp(-60, Math.min(0, paneH - msgsH - 14), E.inOut(P(t, 18.3, 19.8)))}px)`;
+  s.hl.classList.toggle("hl", t > 18.6 && t < 19.6);
+  // side panel opens
+  const op = E.out5(P(t, 19.7, 20.35));
+  s.panel.style.width = (480 * op) + "px";
+  // the button, the click, the progress
+  const clickT = 21.25;
+  s.gl.textContent = t < clickT + .1 ? "Summarize in English" : t < 22.55 ? "Reading 13 messages" + ".".repeat(1 + Math.floor(t * 4) % 3) : "Summarize again";
+  const rp = P(t, clickT, clickT + .5);
+  fx(s.rip, { o: rp > 0 ? 1 - rp : 0, s: rp * 14 });
+  fx(s.go, { s: 1 - .05 * Math.sin(P(t, clickT - .05, clickT + .15) * Math.PI) });
+  s.prog.style.width = (100 * E.inOut(P(t, clickT + .1, 22.55))) + "%";
+  s.prog.parentNode.style.opacity = 1 - P(t, 22.6, 22.9);
+  // results
+  s.ov.textContent = typed(OVERVIEW, P(t, 22.6, 23.9));
+  s.lbls.forEach((l, i) => fx(l, { o: P(t, [22.55, 23.85, 25.6][i], [22.75, 24.05, 25.8][i]) }));
+  s.cards.forEach((c, i) => { const a = 23.95 + i * .32, p = E.out5(P(t, a, a + .45)); fx(c, { o: p, x: (1 - p) * 120, s: .96 + .04 * p }); });
+  s.todos.forEach((d, i) => {
+    const a = 25.75 + i * .4, p = E.out5(P(t, a, a + .4)), ck = P(t, a + .35, a + .5);
+    fx(d, { o: p, x: (1 - p) * 60 });
+    const bx = d.firstChild;
+    bx.style.background = ck > 0 ? ORANGE : "transparent"; bx.style.borderColor = ck > 0 ? ORANGE : "#3a3936";
+    bx.innerHTML = ck > 0 ? CHECK : ""; if (ck > 0) bx.firstChild && (bx.firstChild.style.transform = `scale(${E.back(ck)})`);
+  });
+  // panel content scrolls with the results
+  const sc1 = E.inOut(P(t, 23.7, 24.6)) * 330, sc2 = E.inOut(P(t, 25.2, 26.2)) * 470;
+  s.scroller.style.transform = `translateY(${-(sc1 + sc2)}px)`;
+  // cursor: comes in, clicks, leaves
+  const c0 = [700, 1150], c1 = [1560, 520], c2 = [1700, 1180];
+  const mv = E.inOut(P(t, 20.3, 21.15)), lv = E.inOut(P(t, 21.7, 22.4));
+  let cx = lerp(c0[0], c1[0], mv), cy = lerp(c0[1], c1[1], mv) - Math.sin(mv * Math.PI) * 140;
+  cx = lerp(cx, c2[0], lv); cy = lerp(cy, c2[1], lv);
+  css(s.cur, { left: cx + "px", top: cy + "px" });
+  fx(s.cur, { o: t > 20.25 && t < 22.4 ? 1 : 0, s: 1 - .18 * Math.sin(P(t, clickT - .06, clickT + .12) * Math.PI) });
+  // camera
+  const z = E.inOut(P(t, 22.2, 23.1)) * (1 - E.inOut(P(t, 28.35, 29.1)));
+  const fxp = lerp(960, 1275, z), fyp = lerp(540, 405, z), sc = 1 + z * .6;
+  const e0 = (1 - ent);
+  s.cam.style.transform = `translate(${960 - fxp * sc}px, ${540 - fyp * sc + e0 * 80}px) scale(${sc * (1 - e0 * .08)})`;
+  // lower third
+  const lp = P(t, 27.0, 27.35), lp2 = P(t, 27.45, 27.8), lo = 1 - P(t, 28.4, 28.7);
+  fx(s.low, { o: Math.min(P(t, 26.85, 27.2), lo) });
+  fx(s.l1, { o: lp > 0 ? lo : 0, s: 1.25 - .25 * E.out5(lp), b: (1 - lp) * 10 });
+  fx(s.l2, { o: lp2 > 0 ? lo : 0, x: (1 - E.out5(lp2)) * 120, b: (1 - lp2) * 10 });
+  // whip out
+  const w = E.expoIn(P(t, 29.6, 30.05));
+  fx(root, { x: -w * 2200, b: w * 40 });
+});
+
+/* 5 — 30..40 s: translate in place */
+const TR = [["industrial visit ki 750 rupees evening 5 lopu naku gpay cheyyandi, list lo name ivvali",
+  "ఇండస్ట్రియల్ విజిట్ కి 750 రూపాయలు ఈవెనింగ్ 5 లోపు నాకు జీపే చేయండి, లిస్ట్ లో నేమ్ ఇవ్వాలి",
+  "Please GPay me 750 rupees by 5 PM today for the industrial visit; I need to submit the name for the list."],
+  ["hahaha thank god 😂😂 ninna night antha chadivaa waste", "హాహాహా థ్యాంక్ గాడ్ 😂😂 నిన్న రాత్రి అంత చదివా వాస్ట్",
+  "Haha, thank God! 😂😂 I wasted all night yesterday studying."]];
+const CX = [110, 700, 1290];
+scene("s5", 29.8, 40.1, root => {
+  root.s5 = {
+    title: add(root, `<div class="abs s5t">Hover a message. <em>Read it.</em></div>`),
+    svg: add(root, `<svg class="lines" viewBox="0 0 1920 1080"><path id="ln1" d="M630 525 H700" stroke="${ORANGE}" stroke-width="4" fill="none"/><path id="ln2" d="M1220 525 H1290" stroke="${ORANGE}" stroke-width="4" fill="none"/><circle id="dt1" r="9" fill="${ORANGE}"/><circle id="dt2" r="9" fill="${ORANGE}"/></svg>`),
+    cards: [["TELGLISH", ""], ["తెలుగు SCRIPT", "te"], ["ENGLISH", "en"]].map(([l, c], i) => add(root, `<div class="abs tcard ${c}" style="left:${CX[i]}px"><div class="l"><span>${l}</span><i>0${i + 1}</i></div><div class="x"></div></div>`)),
+    chips: [["detects", "Telglish"], ["writes it in", "Telugu first"], ["then", "translates"]].map(([a, b], i) => add(root, `<div class="abs chip" style="top:740px;left:${CX[i] + 260}px">${a} <b>${b}</b></div>`)),
+  };
+}, (t, root) => {
+  const s = root.s5;
+  const ent = E.out5(P(t, 29.8, 30.3));
+  fx(root, { x: (1 - ent) * 2200, b: (1 - ent) * 40 });
+  const tp = E.out5(P(t, 30.15, 30.7));
+  fx(s.title, { o: tp, y: (1 - tp) * 50 });
+  // two passes: the second is quicker
+  const k = t < 36.2 ? 0 : 1;
+  const T = k === 0 ? { a: 30.5, ty: [30.6, 31.9], l1: [31.95, 32.3], te: [32.2, 33.6], l2: [33.65, 34.0], en: [34.0, 35.5] }
+                    : { a: 36.4, ty: [36.45, 37.15], l1: [37.2, 37.4], te: [37.35, 38.0], l2: [38.05, 38.25], en: [38.25, 39.0] };
+  const [src, te, en] = TR[k];
+  const sw = k === 1 ? E.out5(P(t, 36.2, 36.55)) : 1;
+  s.cards.forEach((c, i) => {
+    const a = [T.a - .3, T.l1[0], T.l2[0]][i], p = k === 0 ? E.out5(P(t, a, a + .45)) : 1;
+    fx(c, { o: p, y: (1 - p) * 70 + (k === 1 ? (1 - sw) * -30 : 0) });
+  });
+  const x = s.cards.map(c => c.lastChild);
+  const out = k === 0 ? 1 - P(t, 35.95, 36.2) : 1;
+  x.forEach(e => e.style.opacity = out * sw);
+  const tyP = P(t, ...T.ty), enP = P(t, ...T.en);
+  x[0].innerHTML = esc(typed(src, tyP)) + (tyP > 0 && tyP < 1 ? '<span class="caret"></span>' : "");
+  x[1].textContent = t < T.te[0] ? "" : scramble(te, P(t, ...T.te), t);
+  const words = en.split(" "), nw = Math.round(words.length * enP);
+  x[2].innerHTML = esc(words.slice(0, nw).join(" ")) + (enP > 0 && enP < 1 ? '<span class="caret"></span>' : "");
+  // connectors with travelling dots
+  [[T.l1, "1", 630, 700], [T.l2, "2", 1220, 1290]].forEach(([r, n, x0, x1]) => {
+    const p = P(t, ...r), ln = $("#ln" + n, s.svg), dt = $("#dt" + n, s.svg);
+    ln.setAttribute("d", `M${x0} 525 H${lerp(x0, x1, E.out(p))}`); ln.style.opacity = p > 0 ? 1 : 0;
+    dt.setAttribute("cx", lerp(x0, x1, E.inOut(p))); dt.setAttribute("cy", 525); dt.style.opacity = p > 0 && p < 1 ? 1 : 0;
+  });
+  s.chips.forEach((c, i) => { const a = [31.0, 32.6, 34.3][i], p = E.back(P(t, a, a + .4)); c.style.left = (CX[i] + 260 - c.offsetWidth / 2) + "px"; fx(c, { o: P(t, a, a + .15), s: .6 + .4 * p }); });
+  // glitch out
+  const g = P(t, 39.55, 40.0);
+  if (g > 0) {
+    const j = Math.floor(t * 60);
+    root.style.filter = `drop-shadow(${(hash(j, 1) - .5) * 40}px 0 #ff2a6d) drop-shadow(${(hash(j, 2) - .5) * -40}px 0 #00e5ff)`;
+    root.style.clipPath = `inset(${hash(j, 3) * 30}% 0 ${hash(j, 4) * 30}% 0)`;
+    root.style.opacity = 1 - g * .4;
+    root.style.transform = `translateX(${(hash(j, 5) - .5) * 80}px)`;
+  } else { root.style.clipPath = "none"; }
+});
+
+/* 6 — 40..46 s: context */
+scene("s6", 40, 46.05, root => {
+  const L = add(root, `<div class="abs half" style="left:0"></div>`), R = add(root, `<div class="abs half" style="left:960px"></div>`);
+  root.s6 = {
+    div: add(root, `<div class="abs" style="left:959px;top:0;width:2px;height:1080px;background:#2a2a28;transform-origin:50% 0"></div>`),
+    h1: add(L, `<div class="abs hh" style="left:120px;color:var(--dim)">ONE MESSAGE, ALONE</div>`),
+    h2: add(R, `<div class="abs hh" style="left:110px;color:var(--o)">WITH THE CHAT AROUND IT</div>`),
+    lb: add(L, `<div class="abs cb out" style="left:120px;top:420px">Sare</div>`),
+    lr: add(L, `<div class="abs ores" style="left:120px;top:620px"><small>TRANSLATION</small>Okay.</div>`),
+    lq: add(L, `<div class="abs mono" style="left:120px;top:800px;font-size:26px;color:var(--dim)">…okay to what?</div>`),
+    r1: add(R, `<div class="abs cb" style="left:110px;top:290px"><b style="color:#7ee787">Ravi</b>ippudu push cheyaku</div>`),
+    r1s: add(R, `<div class="abs mono" style="left:110px;top:445px;font-size:22px;color:var(--dim)">(don't push now)</div>`),
+    r2: add(R, `<div class="abs cb out" style="left:110px;top:500px">Sare</div>`),
+    rr: add(R, `<div class="abs ores good" style="left:110px;top:680px"><small style="color:var(--o)">TRANSLATION</small><span></span></div>`),
+    beam: add(R, `<svg class="abs" style="left:0;top:0;width:960px;height:1080px;overflow:visible"><path d="M90 360 C 30 380, 30 540, 90 560 C 30 600, 30 720, 90 750" fill="none" stroke="${ORANGE}" stroke-width="5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" style="filter:drop-shadow(0 0 10px ${ORANGE})"/></svg>`),
+    dim: add(root, `<div class="layer" style="background:rgba(0,0,0,.86)"></div>`),
+    b1: add(root, `<div class="abs big2" style="top:390px">Same word.</div>`),
+    b2: add(root, `<div class="abs big2 o" style="top:560px">Different meaning.</div>`),
+  };
+}, (t, root) => {
+  const s = root.s6;
+  fx(root, { o: 1 });
+  s.div.style.transform = `scaleY(${E.out5(P(t, 40.0, 40.5))})`;
+  fx(s.h1, { o: P(t, 40.2, 40.5) }); fx(s.h2, { o: P(t, 40.3, 40.6) });
+  const pop = (e, a) => { const p = P(t, a, a + .35); fx(e, { o: p > 0 ? 1 : 0, s: p > 0 ? .5 + .5 * E.back(p) : 0 }); };
+  pop(s.lb, 40.5); s.lb.style.transformOrigin = "100% 100%";
+  const lr = E.out5(P(t, 41.0, 41.4)); fx(s.lr, { o: lr, y: (1 - lr) * 40 });
+  fx(s.lq, { o: P(t, 41.5, 41.9) });
+  pop(s.r1, 41.7); s.r1.style.transformOrigin = "0 100%"; fx(s.r1s, { o: P(t, 42.0, 42.3) });
+  pop(s.r2, 42.2); s.r2.style.transformOrigin = "100% 100%";
+  const bp = E.inOut(P(t, 42.6, 43.2)), path = s.beam.firstChild;
+  path.style.strokeDashoffset = 1 - bp; path.style.opacity = bp > 0 ? 1 : 0;
+  const rr = E.out5(P(t, 43.0, 43.4)); fx(s.rr, { o: rr, y: (1 - rr) * 40 });
+  const txt = "Okay, I won't push it now.";
+  s.rr.lastChild.innerHTML = esc(typed(txt, P(t, 43.2, 43.95))) + (t > 43.2 && t < 43.95 ? '<span class="caret"></span>' : "");
+  // the point
+  fx(s.dim, { o: P(t, 44.3, 44.55) });
+  const p1 = P(t, 44.45, 44.65), p2 = P(t, 44.95, 45.15);
+  fx(s.b1, { o: p1 > 0 ? 1 : 0, s: 1.3 - .3 * E.out5(p1), b: (1 - p1) * 12 });
+  fx(s.b2, { o: p2 > 0 ? 1 : 0, s: 1.3 - .3 * E.out5(p2), b: (1 - p2) * 12 });
+  const ex = E.expoIn(P(t, 45.65, 46.0));
+  fx(root, { s: 1 - ex * .25, o: 1 - ex });
+});
+
+/* 7 — 46..54 s: the numbers */
+const RING = (id) => `<svg viewBox="0 0 380 380"><circle cx="190" cy="190" r="165" fill="none" stroke="#1d1d1b" stroke-width="18"/><circle class="arc" cx="190" cy="190" r="165" fill="none" stroke="${ORANGE}" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 190 190)" style="filter:drop-shadow(0 0 14px rgba(255,122,47,.6))"/></svg>`;
+const STATS = [[97, "%", "of <b>everyday</b> messages translated right"], [79, "%", "of <b>hard</b> ones: typos, slang, sarcasm"], [40, "/41", "must-have facts kept in <b>summaries</b>, nothing invented"]];
+const DCH = [["Andhra", "o"], ["Telangana", ""], ["Rayalaseema", "o"], ["sare le", ""], ["lite teesko", ""], ["asal kirrak", "o"], ["lolli", ""], ["ostna", ""], ["em ledu", "o"], ["scene ledu", ""], ["rpu · pmpu", ""], ["తెలుగు", "o te"]];
+const DPOS = [[300, 220], [960, 180], [1620, 230], [210, 410], [760, 390], [1300, 420], [1730, 430], [380, 600], [930, 590], [1500, 610], [620, 780], [1260, 780]];
+scene("s7", 46, 54.05, root => {
+  root.s7 = {
+    title: add(root, `<div class="abs s7t">Tested, <em>not guessed.</em></div>`),
+    stats: STATS.map(([n, u, l], i) => add(root, `<div class="abs stat" style="left:${[140, 700, 1260][i]}px">${RING()}<div class="n"></div><p>${l}</p></div>`)),
+    foot: add(root, `<div class="abs foot">GRADED BY A SEPARATE AI JUDGE · EVERY RESULT ON GITHUB</div>`),
+    chips: DCH.map(([w, c]) => add(root, `<div class="abs dchip ${c}">${w}</div>`)),
+    over: add(root, `<div class="abs big2" style="top:905px;font-size:76px;letter-spacing:-.04em">Dialects. Slang. <span class="serif" style="font-style:italic;color:var(--o);font-weight:400">Typos.</span></div>`),
+  };
+}, (t, root) => {
+  const s = root.s7;
+  const ent = E.out5(P(t, 46.0, 46.45));
+  fx(root, { s: 1.15 - .15 * ent, o: ent });
+  const tp = E.out5(P(t, 46.1, 46.6)); fx(s.title, { o: tp, y: (1 - tp) * -40 });
+  const out1 = E.expoIn(P(t, 49.75, 50.15));
+  s.stats.forEach((st, i) => {
+    const a = 46.35 + i * .35, p = E.out5(P(t, a, a + .5)), fill = E.inOut(P(t, a + .1, a + 1.5));
+    fx(st, { o: p * (1 - out1), y: (1 - p) * 80 - out1 * 60, s: 1 - out1 * .2 });
+    const [n, u] = STATS[i];
+    st.querySelector(".n").innerHTML = `${Math.round(n * fill)}<small>${u}</small>`;
+    const arc = st.querySelector(".arc"); arc.setAttribute("stroke-dashoffset", 100 - (i === 2 ? 4000 / 41 : n) * fill);
+    if (i === 2) st.querySelector(".n").style.top = "120px";
+  });
+  fx(s.title, { o: tp * (1 - out1) });
+  fx(s.foot, { o: P(t, 47.6, 48.0) * (1 - out1) });
+  s.chips.forEach((c, i) => {
+    css(c, { left: (DPOS[i][0] - c.offsetWidth / 2) + "px", top: (DPOS[i][1] - c.offsetHeight / 2) + "px" });
+    const a = 50.1 + i * .1, p = P(t, a, a + .45);
+    const dimmed = 1 - .65 * P(t, 52.0, 52.3);
+    fx(c, { o: p > 0 ? Math.min(1, p * 3) * dimmed : 0, s: p > 0 ? .2 + .8 * E.back(p) : 0, r: (hash(i, 7) - .5) * 12 * (1 - E.out(p)) + (hash(i, 8) - .5) * 5, y: Math.sin(t * 1.6 + i) * 8 });
+  });
+  const op = P(t, 52.1, 52.4); fx(s.over, { o: op, s: 1.2 - .2 * E.out5(op), b: (1 - op) * 8 });
+  const ex = P(t, 53.75, 54.0); root.style.opacity = Math.min(ent, 1 - ex);
+});
+
+/* 8 — 54..59 s: quick cuts */
+const QC = [["SUMMARIES", "any time period, in English", 1], ["TRANSLATE", "any message, right where it is", 0], ["PRIVATE", "your chats aren't saved", 1], ["FREE", "no sign-up, no card", 0], ["OPEN SOURCE", "code, tests and results on GitHub", 1]];
+scene("s8", 54, 59.05, root => {
+  root.s8 = QC.map(([h, p, o]) => {
+    const w = add(root, `<div class="layer" style="display:none"></div>`);
+    const sl = Array.from({ length: 6 }, (_, i) => add(w, `<div class="abs slice" style="top:${i * 180}px;height:181px;background:${o ? ORANGE : "#0a0a09"}"></div>`));
+    const c = add(w, `<div class="layer qc"><h1 style="color:${o ? "#140600" : "var(--ink)"}">${h}</h1><p style="color:${o ? "#140600" : "var(--o)"}">${p}</p></div>`);
+    return { w, sl, c, h: c.firstChild, p: c.lastChild };
+  });
+}, (t, root) => {
+  root.s8.forEach((q, i) => {
+    const a = 54 + i, on = t >= a && t < a + 1;
+    q.w.style.display = on ? "block" : "none"; if (!on) return;
+    q.sl.forEach((e, j) => { const p = E.out5(P(t, a + j * .025, a + .2 + j * .025)); fx(e, { x: (j % 2 ? 1 : -1) * (1 - p) * 1920 }); });
+    const p = P(t, a + .1, a + .3);
+    fx(q.h, { o: p > 0 ? 1 : 0, s: 1.35 - .35 * E.out5(p) + (t - a) * .05, b: (1 - p) * 16 });
+    const pp = P(t, a + .25, a + .45); fx(q.p, { o: pp, y: (1 - E.out(pp)) * 30 });
+  });
+});
+
+/* 9 — 59..64 s: end card */
+const RAIN2 = Array.from({ length: 40 }, (_, i) => ({ ch: TE_POOL[Math.floor(hash(i, 11) * TE_POOL.length)], x: 30 + hash(i, 12) * 1860, d: 58.6 + hash(i, 13) * 5, v: 140 + hash(i, 14) * 160, sz: .5 + hash(i, 15) * .8 }));
+scene("s9", 59, 64.1, root => {
+  root.s9 = {
+    rain: RAIN2.map(r => add(root, `<div class="abs rain" style="left:${r.x}px;top:0;font-size:${Math.round(44 * r.sz)}px;opacity:.18">${r.ch}</div>`)),
+    tile: add(root, `<div class="abs ltile" style="width:170px;height:170px;border-radius:44px;display:grid;place-items:center;font:800 130px/1 var(--te);color:#140600;padding-bottom:14px">అ</div>`),
+    word: add(root, `<div class="abs word" style="font-size:150px">${chars(WORD).map(c => `<span>${c}</span>`).join("")}</div>`),
+    tag: add(root, `<div class="abs tag" style="top:560px;font-size:54px"><span>Your</span> <span>Telugu</span> <span>group,</span> <span>finally</span> <em style="font-size:66px"><span>in</span> <span>English.</span></em></div>`),
+    pill: add(root, `<div class="abs pill" style="top:690px">Chrome extension for WhatsApp Web · free</div>`),
+    url: add(root, `<div class="abs url" style="top:800px">bhashify.vercel.app</div>`),
+    ul: add(root, `<div class="abs uline" style="top:885px"></div>`),
+    gh: add(root, `<div class="abs gh" style="top:930px">github.com/ManishAdithya/Bhashify</div>`),
+    black: add(root, `<div class="layer" style="background:#000"></div>`),
+  };
+}, (t, root) => {
+  const s = root.s9;
+  s.rain.forEach((e, i) => { const r = RAIN2[i]; fx(e, { o: t < r.d ? 0 : .18, y: -80 + (t - r.d) * r.v }); });
+  const gw = 170 + 40 + s.word.offsetWidth, gx = 960 - gw / 2;
+  const tp = E.back(P(t, 59.05, 59.5));
+  css(s.tile, { left: gx + "px", top: "300px" }); fx(s.tile, { o: tp > 0 ? 1 : 0, s: tp, r: (1 - tp) * -30 });
+  s.tile.style.boxShadow = `0 0 ${90 + 40 * Math.sin(t * 3)}px rgba(255,122,47,.35)`;
+  css(s.word, { left: (gx + 210) + "px", top: "300px" });
+  [...s.word.children].forEach((c, i) => { const p = E.out5(P(t, 59.3 + i * .05, 59.7 + i * .05)); fx(c, { o: p, y: (1 - p) * 70, b: (1 - p) * 8 }); });
+  [...s.tag.querySelectorAll("span")].forEach((c, i) => { const p = E.out5(P(t, 59.8 + i * .07, 60.2 + i * .07)); fx(c, { o: p, y: (1 - p) * 30 }); });
+  const center = e => e.style.left = (960 - e.offsetWidth / 2) + "px";
+  center(s.pill); center(s.gh);
+  if (!s.urlW) { s.url.textContent = "bhashify.vercel.app"; s.urlW = s.url.offsetWidth; }
+  s.url.style.left = (960 - s.urlW / 2) + "px";
+  const pp = E.out5(P(t, 60.5, 60.9)); fx(s.pill, { o: pp, y: (1 - pp) * 30 });
+  s.url.textContent = scramble("bhashify.vercel.app", P(t, 60.9, 61.6), t, LA_POOL, false);
+  fx(s.url, { o: t > 60.9 ? 1 : 0 });
+  css(s.ul, { left: (960 - s.urlW / 2) + "px", width: s.urlW * E.out5(P(t, 61.5, 62.0)) + "px" });
+  fx(s.gh, { o: P(t, 61.9, 62.3) });
+  fx(s.black, { o: P(t, 63.1, 64.0) });
+});
+
+/* ------------------------------------------------------------- overlays */
+const grain = document.getElementById("grain");
+(function makeGrain() {
+  const g = grain.getContext("2d"), w = grain.width, h = grain.height, img = g.createImageData(w, h);
+  let x = 1234567;
+  for (let i = 0; i < img.data.length; i += 4) { x = (x * 1103515245 + 12345) & 0x7fffffff; const v = x & 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+  g.putImageData(img, 0, 0);
+})();
+const SECTIONS = [[18, 30, "01 · SUMMARIES"], [30, 40, "02 · TRANSLATE"], [40, 46, "03 · CONTEXT"], [46, 54, "04 · ACCURACY"], [54, 59, "05 · WHY BHASHIFY"]];
+const hud = document.getElementById("hud"), wipe = document.getElementById("wipe"), flash = document.getElementById("flash");
+const FLASHES = [[6.0, ORANGE, .9], [12.0, "#fff", .5], [40.0, "#fff", .6], [46.0, ORANGE, .7], [54.0, "#fff", .8], [59.0, ORANGE, .9]];
+function overlays(t) {
+  const f = Math.floor(t * FPS);
+  grain.style.transform = `translate(${hash(f, 1) * 128 - 64}px, ${hash(f, 2) * 128 - 64}px)`;
+  // the HUD rides along from the first demo to the quick cuts
+  const hv = P(t, 18.6, 19.0) * (1 - P(t, 58.85, 59.0));
+  hud.style.opacity = hv;
+  const sec = SECTIONS.find(([a, b]) => t >= a && t < b);
+  if (sec) document.getElementById("sec").textContent = scramble(sec[2], P(t, sec[0] + .05, sec[0] + .5), t, LA_POOL, true);
+  const tc = Math.max(0, t);
+  document.getElementById("tc").textContent = `${String(Math.floor(tc / 60)).padStart(2, "0")}:${String(Math.floor(tc % 60)).padStart(2, "0")}:${String(f % FPS).padStart(2, "0")}`;
+  document.getElementById("recdot").style.opacity = Math.floor(t * 2) % 2 ? .25 : 1;
+  document.getElementById("pbar").style.width = (t / DUR * 100) + "%";
+  // orange iris: closes over the logo, opens on the demo
+  const r = t < 18 ? E.inOut(P(t, 17.45, 17.95)) * 1250 : (1 - E.inOut(P(t, 18.0, 18.55))) * 1250;
+  wipe.style.clipPath = `circle(${r}px at 50% 50%)`;
+  // flashes on hard cuts
+  let fo = 0, fc = "#fff";
+  for (const [a, c, k] of FLASHES) { const p = P(t, a - .02, a + .22); if (p > 0 && p < 1) { fo = k * (1 - p); fc = c; } }
+  flash.style.background = fc; flash.style.opacity = fo;
+}
+
+/* ------------------------------------------------------------- driver */
+let lastT = -1;
+window.renderAt = function (t) {
+  for (const sc of scenes) {
+    const on = t >= sc.t0 && t < sc.t1;
+    sc.root.style.display = on ? "block" : "none";
+    if (on) { sc.root.style.filter = "none"; sc.render(t, sc.root); }
+  }
+  overlays(t);
+  lastT = t;
+  return true;
+};
+window.DURATION = DUR; window.FPS = FPS;
+const params = new URLSearchParams(location.search);
+window.ready = document.fonts.ready.then(() => { renderAt(params.has("t") ? +params.get("t") : 0); return true; });
+if (!params.has("render")) {
+  const stage = document.getElementById("stage");
+  const fit = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${(innerHeight - 1080 * k) / 2}px) scale(${k})`; };
+  addEventListener("resize", fit); fit();
+  let start = performance.now() - (params.has("t") ? +params.get("t") * 1000 : 0);
+  addEventListener("click", () => start = performance.now());
+  window.ready.then(() => { const loop = now => { renderAt(((now - start) / 1000) % DUR); requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
+}
+</script>
+</body>
+</html>

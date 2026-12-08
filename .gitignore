@@ -9,3 +9,6 @@ data/cache/
 
 .vercel
 .env*
+
+# promo video render output (frames, Chrome profile, mp4)
+tools/promo/out/
